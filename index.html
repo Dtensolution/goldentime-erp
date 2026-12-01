@@ -524,7 +524,7 @@ table.inv .isp{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-spac
 table.reg th,table.resv th,table.resv td{text-align:left!important}
 table.reg td{text-align:left!important;white-space:pre-wrap;vertical-align:top;min-width:70px;max-width:340px;font-size:13px;cursor:text}
 table.reg td:focus{outline:2px solid var(--navy);outline-offset:-2px}
-table.reg td.rx{width:28px;min-width:28px;cursor:default}
+table.reg td.rx{width:28px;min-width:28px;cursor:default;white-space:nowrap}
 .regntc{background:#fff8d6;border:1px solid #f0d36b;border-left:4px solid #e0a800;border-radius:8px;padding:10px 14px;margin:0 0 10px;font-size:14px;font-weight:600;color:#3b2f00;line-height:1.6}
 table.reg.stk th.stk,table.reg.stk td.stk{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:inset -2px 0 0 var(--line);font-weight:700;min-width:120px} table.reg.stk thead th.stk{z-index:3;background:var(--sunk)} table.reg.stk th.dcol{min-width:84px;text-align:center;color:#1a4f9c} table.reg.stk td.dcol{min-width:84px;text-align:center}
 table.reg.fit{width:auto}table.reg.fit td,table.reg.fit th{white-space:nowrap;max-width:none}
@@ -3202,6 +3202,7 @@ const SHEET_BOOKS = { "gt-os": { "수술": [
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]},
   {id:"landkit", name:"랜딩 기구 세트", mode:"set", setPhoto:true, sets:["clavicle set","maleolar set","radius set","hand set","ccs 4.0 set","mini cable","head less set"], tables:[
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]} ] } };
+const REG_MOVE_BR=["gt-os"];   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
 const KIT_REGS={"수술 기구":"kit","랜딩 기구":"landkit"};   /* 업무 기록부 목록 이름 → 세트 장부 (11/26 운정점: 랜딩 기구도 세트별로) */
 const sheetBooksOf=dept=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).filter(b=>b.mode!=="set");
 const sheetBook=(dept,id)=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).find(b=>b.id===id);
@@ -3667,7 +3668,7 @@ async function renderRegisters(opts={}){
   const tcol=(cur?.columns||[]).find(c=>c.tabs&&Array.isArray(c.opts)&&c.opts.length); st.tabs ||= {}; const tv=tcol?(st.tabs[cur.id]??tcol.opts[0]):null;
   const tabOf=r=>String(r.data?.[tcol.key]||"").trim()||tcol.opts[0]; const tabCnt=tcol?Object.fromEntries(tcol.opts.map(o=>[o,rows.filter(r=>tabOf(r)===o).length])):{};
   const shownAll=(q?rows.filter(r=>Object.values(r.data||{}).join(" ").toLowerCase().includes(q)):rows).filter(r=>!tcol||tv==="전체"||tabOf(r)===tv); const shown=shownAll.slice(0,st.limit);
-  const ed=cur&&canRegWrite(cur.dept); const edDef=ed&&S.me.level<=3; if(ed) regShareQ(cur);
+  const ed=cur&&canRegWrite(cur.dept); const edDef=ed&&S.me.level<=3; const canMv=ed&&!cur.date_col&&REG_MOVE_BR.includes(S.branch); if(ed) regShareQ(cur);
   let hidRegs=[]; if(S.me.level<=3&&canRegWrite(st.dept)){ const {data:hr}=await sb.from("registers").select("id,name").eq("branch_id",S.branch).eq("dept",st.dept).eq("active",false).order("sort"); hidRegs=hr||[]; }
   const regSum=()=>{ const g=cols.find(c=>c.group); if(!g) return ""; const sc=cols.filter(c=>c.sum); const by={};
           const num=v=>{ const n=+String(v??"").replace(/[,\s원]/g,""); return isFinite(n)?n:0; };
@@ -3694,7 +3695,7 @@ async function renderRegisters(opts={}){
         ${tcol?`<div class="seg" role="group" aria-label="${esc(tcol.label)}" style="margin:0 0 8px">${[...tcol.opts,"전체"].map(o=>`<button data-rtab="${esc(o)}" aria-pressed="${tv===o}">${esc(o)} <small>${o==="전체"?rows.length:tabCnt[o]}</small></button>`).join("")}</div>`:""}
         ${regSum()}
         <div class="tbl-box reg-box"><table class="reg${opts.nowrap?" nowrap":""}${cols.some(c=>c.fit)?" fit":""}${cols.some(c=>c.sticky)?" stk":""}"><thead><tr>${cols.map(c=>`<th${c.w?` style="min-width:${+c.w}px"`:""}${c.sticky?' class="stk"':c.dcol?' class="dcol"':""}>${esc(c.label)}</th>`).join("")}${ed?"<th></th>":""}</tr></thead><tbody>
-          ${shown.map(r=>{ const dcol=cols.find(c=>c.deptcolor); const rc=dcol?roleColor(r.data?.[dcol.key]):null; return `<tr data-r="${r.id}"${rc?` class="rcol" style="--rc:${rc}"`:""}>${cols.map(c=>`<td data-k="${esc(c.key)}" ${c.deptcolor&&rc?'class="rcc"':c.sticky?'class="stk"':c.dcol?'class="dcol"':""} ${c.w?`style="min-width:${+c.w}px;white-space:normal"`:""} ${ed?'tabindex="0"':""}>${esc(r.data?.[c.key]??"")}</td>`).join("")}${ed?`<td class="rx"><button class="nmbtn" data-rdel="${r.id}" aria-label="행 삭제" title="행 삭제">×</button></td>`:""}</tr>`; }).join("")||`<tr><td colspan="99" class="meta">자료가 없습니다.</td></tr>`}
+          ${shown.map(r=>{ const dcol=cols.find(c=>c.deptcolor); const rc=dcol?roleColor(r.data?.[dcol.key]):null; return `<tr data-r="${r.id}"${rc?` class="rcol" style="--rc:${rc}"`:""}>${cols.map(c=>`<td data-k="${esc(c.key)}" ${c.deptcolor&&rc?'class="rcc"':c.sticky?'class="stk"':c.dcol?'class="dcol"':""} ${c.w?`style="min-width:${+c.w}px;white-space:normal"`:""} ${ed?'tabindex="0"':""}>${esc(r.data?.[c.key]??"")}</td>`).join("")}${ed?`<td class="rx">${canMv?`<button class="nmbtn" data-rmv="${r.id}|-1" aria-label="위로" title="한 줄 위로">▲</button><button class="nmbtn" data-rmv="${r.id}|1" aria-label="아래로" title="한 줄 아래로">▼</button>`:""}<button class="nmbtn" data-rdel="${r.id}" aria-label="행 삭제" title="행 삭제">×</button></td>`:""}</tr>`; }).join("")||`<tr><td colspan="99" class="meta">자료가 없습니다.</td></tr>`}
         </tbody></table></div>
         ${shownAll.length>shown.length?`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="rmore">${shownAll.length-shown.length}행 더 보기</button></div>`:""}`
       :`<div class="empty">왼쪽에서 목록을 고르세요.</div>`}</section>
@@ -3745,6 +3746,11 @@ async function renderRegisters(opts={}){
         ta.onblur=()=>fin(true); };
       td.addEventListener("click",open); td.addEventListener("keydown",e=>{ if(e.target!==td) return; if(e.key==="Enter"){ e.preventDefault(); open(); return; }
         const d={ArrowDown:[1,0],ArrowUp:[-1,0],ArrowRight:[0,1],ArrowLeft:[0,-1]}[e.key]; if(d){ e.preventDefault(); const t=regNb(td,d[0],d[1]); if(t) t.focus(); } }); });
+    /* 줄 순서 ▲▼ (날짜열 없는 목록) — 보이는 줄끼리 자리 바꿈 */
+    document.querySelectorAll("[data-rmv]").forEach(b=>b.onclick=async()=>{ const [id,k]=b.dataset.rmv.split("|").map(Number); const vis=shown.filter(r=>{ const tr=document.querySelector(`tr[data-r="${r.id}"]`); return tr&&!tr.hidden; }); const ix=vis.findIndex(r=>r.id===id), a=vis[ix], o=vis[ix+k]; if(!a||!o) return;
+      if(a.sort===o.sort||new Set(rows.map(r=>r.sort)).size<rows.length){ for(let x=0;x<rows.length;x++){ if(rows[x].sort!==x+1){ rows[x].sort=x+1; const {error}=await sb.from("register_rows").update({sort:x+1}).eq("id",rows[x].id); if(error) return toast(errMsg(error)); } } }
+      const sa=a.sort, so=o.sort; const r1=await sb.from("register_rows").update({sort:so}).eq("id",a.id); if(r1.error) return toast(errMsg(r1.error)); const r2=await sb.from("register_rows").update({sort:sa}).eq("id",o.id); if(r2.error) return toast(errMsg(r2.error)); a.sort=so; o.sort=sa;
+      rows.sort((x,y)=>x.sort-y.sort||x.id-y.id); const ta=document.querySelector(`tr[data-r="${a.id}"]`), to=document.querySelector(`tr[data-r="${o.id}"]`); if(ta&&to){ if(k<0) to.before(ta); else to.after(ta); ta.classList.add("apflash"); setTimeout(()=>ta.classList.remove("apflash"),800); } shown.sort((x,y)=>x.sort-y.sort||x.id-y.id); });
     document.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="삭제?"; b.style.opacity=1; b.style.color="var(--bad)"; return; } const {error}=await sb.from("register_rows").delete().eq("id",b.dataset.rdel); if(error) return toast(errMsg(error)); b.closest("tr").remove(); regShareQ(cur); });
   }
   document.querySelectorAll("[data-rrs]").forEach(b=>b.onclick=async()=>{ const {error}=await sb.from("registers").update({active:true}).eq("id",+b.dataset.rrs); if(error) return toast(errMsg(error)); st.id=+b.dataset.rrs; toast("목록을 되살렸습니다"); renderRegisters(opts); });
