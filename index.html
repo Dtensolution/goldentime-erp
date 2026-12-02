@@ -670,6 +670,12 @@ table.cmtab th.sub{font-size:11px;font-weight:500;color:var(--muted);padding:2px
 th.rdh{background:#e3eefc!important;color:#1a4f9c} th.rsh{background:#fdebe1!important;color:#a2440f} td.rd{color:#1a4f9c;font-weight:700} td.rs{color:#a2440f;font-weight:700}
 .dmbox{margin-top:12px}.dmnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dmnav select{height:32px;padding:0 8px;min-width:180px}.dmhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dmhead h3{font-size:17px;color:var(--navy)}
 .dutyt th,.dutyt td{text-align:center;white-space:nowrap;padding:5px 8px}.dutyt td.nm{text-align:left}.dutyt td b{display:block;font-size:12.5px}.dutyt td small{color:var(--muted);font-size:11px}.dutyt .cur{background:#e8f1fd}.dutyt td.tot{background:#f4f6f9}.dutyt tr.ret td{opacity:.6}
+table.reg th.rdh,table.reg td.rdh{width:18px;min-width:18px;padding:0 2px!important;text-align:center;color:#9aa6b6;cursor:grab;user-select:none}table.reg td.rdh:hover{color:var(--navy);background:#eef3fa}
+table.reg tr.rdrag{opacity:.4}table.reg tr.rdover td{box-shadow:inset 0 3px 0 #2a6fdb}table.reg tr.rdunder td{box-shadow:inset 0 -3px 0 #2a6fdb}
+table.reg td.rpend,table.reg td.rpend0{background:#fff6c7!important}.rsavebar{display:inline-flex;gap:6px;align-items:center}.rsavebar.on #rsave{background:#d93025;border-color:#d93025;animation:none}
+.incbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.incbar label{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600}.incadd{display:inline-flex;gap:4px;align-items:center}.incadd input,.incadd select{height:30px;padding:0 6px}
+.inch{display:inline-flex;align-items:center;gap:6px}.incp{font-style:normal;display:inline-block;padding:1px 8px;border-radius:10px;background:#eef3fa;color:var(--navy);font-size:12px;margin-right:4px}.inct input{height:28px;padding:0 6px;text-align:right}.inct input.own{background:#eaf4ff}.inct tr.incman td{background:#fff8d6}
+.incnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#isave.incdirty{background:#d93025;border-color:#d93025}
 </style>
 </head>
 <body>
@@ -998,21 +1004,21 @@ function render(){
   const itemOk={wkppt:lv<=2&&WKPPT_BR.includes(S.branch),dash:canDash(),cal:canDash(),entry:canEntry(),spt:schedPerm("pt")!=="none",cons:schedPerm("pt")!=="none",manual:schedPerm("pt")!=="none",dscnt:schedPerm("pt")!=="none"&&DSC_BR.includes(S.branch),semg:schedPerm("emg")!=="none",
     resv:seeAll()||["원무","간호","물리치료","임상병리","병동","영상의학"].includes(S.me.dept),carm:seeAll()||S.me.dept==="영상의학",upload:lv<=3||S.me.dept==="원무",
     dpay:seeAll()||S.me.dept==="원무",paths:canDash()||S.me.dept==="원무"||ENTRY_ALL.includes(S.branch),parts:PARTS_BR.includes(S.branch)&&(canDash()||S.me.dept==="원무"),ampm:AMPM_BR.includes(S.branch),sec:lv<=2,users:lv<=2,log:lv<=2,perf:canPerf(),pl:lv<=2,ad:lv<=2,report:lv<=2,pay:lv===1,goals:lv<=2};
-  const LB={wkppt:"주간 보고서 PPT 받기",me:"마이페이지",dash:"대시보드",cal:"마감 달력",entry:"마감일지 입력",dpay:"일일수납",paths:"내원경로 통계",parts:"부위별 통계",ampm:"오전·오후 보고",sec:"보안 자료",spt:"도수·충격파 스케줄",cons:"도수상담",manual:"수기치료 카운트",dscnt:"도충 카운트",semg:"근전도 스케줄",staff:"근무 스케줄",resv:"예약관리",ot:"연장근무",leave:"연차관리",inv:"물품·재고",carm:"C-arm 카운트",docs:"업무게시판",reg:"업무 기록부",info:"기본정보·연락망",std:"의료진 표준화",upload:"엑셀 업로드",users:"계정·원장 관리",log:"변경 기록",perf:"부서 실적",pl:"수입·지출",ad:"광고 효과",report:"월간 보고서",pay:"인건비·인센티브",goals:"목표·알림 설정"};
+  const LB={wkppt:"주간 보고서 PPT 받기",me:"마이페이지",dash:"대시보드",cal:"마감 달력",entry:"마감일지 입력",dpay:"일일수납",paths:"내원경로 통계",parts:"부위별 통계",ampm:"오전·오후 보고",sec:"보안 자료",spt:"도수·충격파 스케줄",cons:"도수상담",manual:"수기치료 카운트",dscnt:"도충 카운트",semg:"근전도 스케줄",staff:"근무 스케줄",resv:"예약관리",ot:"연장근무",leave:"연차관리",inv:"물품·재고",carm:"C-arm 카운트",docs:"업무게시판",reg:"업무 기록부",info:"기본정보·연락망",std:"의료진 표준화",upload:"엑셀 업로드",users:"계정·원장 관리",log:"변경 기록",perf:"부서 실적",pl:"수입·지출",ad:"광고 효과",report:"월간 보고서",pay:"인건비·인센티브",goals:"목표·알림 설정",incen:"인센티브"};
   const full=fullMenu(); const myM=full?null:menuEff(S.me,S.menuCfg);
-  const can=id=>itemOk[id]!==false&&(id==="me"||full||myM.has(id)||(id==="docs"&&mgmtOk())||(lv<=2&&["perf","pl","ad","report","wkppt","pay","goals","users","log"].includes(id)));
+  const can=id=>itemOk[id]!==false&&(id==="me"||full||myM.has(id)||(id==="docs"&&mgmtOk())||(lv<=2&&["perf","pl","ad","report","wkppt","pay","goals","users","log","incen"].includes(id)));
   const items=[]; const add=(id,o={})=>{ if(can(id)&&!items.some(x=>x.id===id&&(x.dept||null)===(o.dept||null))) items.push({id,label:o.label||LB[id],dept:o.dept||null,grp:o.grp||null}); };
   const grp=(name,fn)=>{ const n0=items.length; items.push({sep:name}); fn(name); if(items.length===n0+1) items.pop(); };
   const deptTools=(d,g)=>{ if(!toolOk(d)) return; if(DOC_DEPTS.includes(d)) add("docs",{dept:d,grp:g}); if(REG_DEPTS.includes(d)) add("reg",{dept:d,grp:g}); if(INV_DEPTS.includes(d)) add("inv",{dept:d,grp:g}); };
   const DEPT_FN={"원무":["entry","dpay","cal","paths","parts","resv","upload"],"물리치료":["spt","cons","manual","dscnt"],"임상병리":["semg"],"영상의학":["carm"],"의료진":["std"]};
   add("me"); add("dash");
-  grp("근무 · 인사 (공용)",g=>["staff","ot","leave"].forEach(id=>add(id,{grp:g})));
+  grp("근무 · 인사 (공용)",g=>(S.branch==="gt-os"?["staff","leave","ot"]:["staff","ot","leave"]).forEach(id=>add(id,{grp:g})));
   grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
   if(full||S.me.level<=3) ["원무","물리치료","간호","병동","수술","영상의학","임상병리","청구","의료진"].forEach(d=>grp(d,g=>{ (DEPT_FN[d]||[]).forEach(id=>add(id,{grp:g})); deptTools(d,g); }));
   else if(S.me.dept!=="경영지원"){ const md=menuDept()==="의사"?"의료진":(S.me.dept||"내 부서"); grp(md,g=>{ ["entry","dpay","cal","paths","parts","resv","upload","spt","cons","manual","dscnt","semg","carm","std","perf"].forEach(id=>add(id,{grp:g})); deptTools(md,g);
       if(toolOk(md)) ["docs","reg","inv"].forEach(id=>{ if(!items.some(x=>x.id===id&&x.dept!=="공통"&&x.dept!=="회의록")) add(id,{grp:g}); }); }); }
   if(mgmtOk()) grp("경영지원",g=>{ add("docs",{dept:"회의록",label:"주간 회의록",grp:g}); deptTools("경영지원",g); });
-  grp("보안",g=>SEC_TABS.forEach(n=>add("sec",{label:n,dept:n,grp:g})));
+  grp("보안",g=>{ SEC_TABS.forEach(n=>add("sec",{label:n,dept:n,grp:g})); if(INC_BR.includes(S.branch)&&lv<=2) add("incen",{grp:g}); });
   grp("경영 · 관리",g=>["perf","pl","ad","report","wkppt","pay","goals","users","log"].forEach(id=>{ if(!items.some(x=>x.id===id)) add(id,{grp:g}); }));
   { const ord=S.prefs?.navOrd||[]; if(ord.length){ const head=[], ch=[]; let cur=null; items.forEach(i=>{ if(i.sep){ cur={k:i.sep,L:[i]}; ch.push(cur); } else if(cur) cur.L.push(i); else head.push(i); });
       const pos=c=>{ const i=ord.indexOf(c.k); return i<0?1e3+ch.indexOf(c):i; }; ch.sort((a,b)=>pos(a)-pos(b)); items.splice(0,items.length,...head,...ch.flatMap(c=>c.L)); } }
@@ -1053,7 +1059,7 @@ function render(){
   document.querySelectorAll("nav.side [data-navg]").forEach(b=>b.onclick=()=>{ const g=b.dataset.navg; const close=b.getAttribute("aria-expanded")==="true"; close?navClosed.add(g):navClosed.delete(g); try{ localStorage.setItem("gt-navclosed2",JSON.stringify([...navClosed])); }catch(_){}
     document.querySelectorAll("nav.side [data-grp]").forEach(x=>{ if(x.dataset.grp===g) x.hidden=close&&x.getAttribute("aria-current")!=="page"; }); b.setAttribute("aria-expanded",!close); b.querySelector(".ar").textContent=close?"▸":"▾"; });
   const v=S.view;
-  if(v==="dash") renderDash(); else if(v==="paths") renderPaths(); else if(v==="parts") renderParts(); else if(v==="cal") renderCal(); else if(v==="entry") renderEntry(); else if(v==="users") renderUsers(); else if(v==="log") renderLog(); else if(v==="spt") renderSched("pt"); else if(v==="semg") renderSched("emg"); else if(v==="spts") renderSchedStats("pt"); else if(v==="semgs") renderSchedStats("emg"); else if(v==="staff") renderStaff(); else if(v==="docs") renderDocs(); else if(v==="price") renderPrices(); else if(v==="ot") renderOvertime(); else if(v==="inv") renderInventory(); else if(v==="upload") renderUpload(); else if(v==="resv") renderResv(); else if(v==="leave") renderLeave(); else if(v==="reg") renderRegisters(); else if(v==="sec"&&lv<=2){ S.secSel ||= SEC_TABS[0]; renderRegisters({dept:"보안",key:"regSec",pageTitle:"🔒 "+S.secSel,title:"보안 자료 · 1·2등급만 볼 수 있습니다 (서버에서도 막혀 있음) · 칸을 누르면 바로 고칩니다",filter:r=>r.name===S.secSel||r.name.startsWith(S.secSel+" · "),hideList:"auto",listPrefix:S.secSel+" · ",nowrap:true}); } else if(v==="ampm") renderAmpm(); else if(v==="dpay") renderRegisters({dept:"원무",key:"regPay",pageTitle:"일일수납",title:"원무 · 일일수납 (날짜를 고르면 그날 수납과 결제수단별 합계가 나옵니다)",filter:r=>r.name==="일일수납",hideList:true,dayDefault:true}); else if(v==="info") renderInfo(); else if(v==="perf"&&canPerf()) renderPerf(); else if(v==="pl"&&lv<=2) renderPL(); else if(v==="me") renderMe(); else if(v==="ad"&&lv<=2) renderAd(); else if(v==="report"&&lv<=2) renderReport(); else if(v==="wkppt"&&lv<=2&&WKPPT_BR.includes(S.branch)) renderWkPpt(); else if(v==="pay"&&lv===1) renderPay(); else if(v==="goals"&&lv<=2) renderGoals(); else if(v==="carm") renderCarm(); else if(v==="cons") renderCons(); else if(v==="std") renderStd(); else if(v==="manual") renderManual(); else if(v==="dscnt") renderDsCnt();
+  if(v==="dash") renderDash(); else if(v==="paths") renderPaths(); else if(v==="parts") renderParts(); else if(v==="cal") renderCal(); else if(v==="entry") renderEntry(); else if(v==="users") renderUsers(); else if(v==="log") renderLog(); else if(v==="spt") renderSched("pt"); else if(v==="semg") renderSched("emg"); else if(v==="spts") renderSchedStats("pt"); else if(v==="semgs") renderSchedStats("emg"); else if(v==="staff") renderStaff(); else if(v==="docs") renderDocs(); else if(v==="price") renderPrices(); else if(v==="ot") renderOvertime(); else if(v==="inv") renderInventory(); else if(v==="upload") renderUpload(); else if(v==="resv") renderResv(); else if(v==="leave") renderLeave(); else if(v==="reg") renderRegisters(); else if(v==="incen"&&lv<=2) renderIncentive(); else if(v==="sec"&&lv<=2){ S.secSel ||= SEC_TABS[0]; renderRegisters({dept:"보안",key:"regSec",pageTitle:"🔒 "+S.secSel,title:"보안 자료 · 1·2등급만 볼 수 있습니다 (서버에서도 막혀 있음) · "+(REG_SAVE_BR.includes(S.branch)?"칸을 고친 뒤 [💾 저장]을 눌러야 저장됩니다 · ⠿를 잡고 끌어 줄 순서 변경":"칸을 누르면 바로 고칩니다"),filter:r=>r.name===S.secSel||r.name.startsWith(S.secSel+" · "),hideList:"auto",listPrefix:S.secSel+" · ",nowrap:true}); } else if(v==="ampm") renderAmpm(); else if(v==="dpay") renderRegisters({dept:"원무",key:"regPay",pageTitle:"일일수납",title:"원무 · 일일수납 (날짜를 고르면 그날 수납과 결제수단별 합계가 나옵니다)",filter:r=>r.name==="일일수납",hideList:true,dayDefault:true}); else if(v==="info") renderInfo(); else if(v==="perf"&&canPerf()) renderPerf(); else if(v==="pl"&&lv<=2) renderPL(); else if(v==="me") renderMe(); else if(v==="ad"&&lv<=2) renderAd(); else if(v==="report"&&lv<=2) renderReport(); else if(v==="wkppt"&&lv<=2&&WKPPT_BR.includes(S.branch)) renderWkPpt(); else if(v==="pay"&&lv===1) renderPay(); else if(v==="goals"&&lv<=2) renderGoals(); else if(v==="carm") renderCarm(); else if(v==="cons") renderCons(); else if(v==="std") renderStd(); else if(v==="manual") renderManual(); else if(v==="dscnt") renderDsCnt();
   else $("main").innerHTML=`<div class="wrap"><div class="empty">${esc(S.me.dept||"")} 부서 화면은 다음 단계에서 열립니다.</div></div>`;
 }
 function renderPicker(){
@@ -3104,7 +3110,8 @@ function docTabEditor(doc,reload,tab){ const v=$("dv"); const P=mdTabParts(doc.b
 const OT_KINDS=["연장","점심","저녁","공휴일","야간"];
 const OT_LUNCH=[780,840]; // 점심 13:00~14:00 — 이 시간을 통째로 지나는 근무는 1시간을 뺀다 (구분 "점심"은 빼지 않음)
 const fmtMin=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
-const hm=m=>{ m=Math.round(m||0); const h=Math.floor(m/60), r=m%60; return h?`${h}시간${r?` ${r}분`:""}`:`${r}분`; };
+const OT_DEC_BR=["gt-os"];   /* 연장근무 시간: 5시간 30분 → 5.50시간 (운정점 12/2) */
+const hm=m=>{ if(OT_DEC_BR.includes(S.branch)) return `${((m||0)/60).toFixed(2)}시간`; m=Math.round(m||0); const h=Math.floor(m/60), r=m%60; return h?`${h}시간${r?` ${r}분`:""}`:`${r}분`; };
 const toMin=s=>{ const t=String(s||"").match(/^(\d{1,2}):?(\d{2})$/); return t?(+t[1])*60+(+t[2]):null; };
 const minTxt=m=>m==null?"":`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 async function renderOvertime(){
@@ -3160,8 +3167,8 @@ async function renderOvertime(){
       <section class="panel"><h3>${oq?`"${esc(oq)}" 연장근무 ${found.length}건`:st.who?esc(st.who)+" 기록":`${R.m}월 기록`} <span>${st.who&&!oq?`<button class="linkbtn" id="owx">전체 보기</button>`:oq?"":"이름으로 찾으면 다른 달 기록도 나옵니다"}</span></h3>
         <form id="oqf" class="oqf"><input id="oq" type="search" placeholder="이름 입력 후 🔍 또는 Enter" value="${esc(oq)}" autocomplete="off"><select id="org" aria-label="기간">${[["year","올해"],["month",`${R.m}월`],["all","전체 기간"]].map(([k,t])=>`<option value="${k}" ${(st.orange||"year")===k?"selected":""}>${t}</option>`).join("")}</select><button class="btn sm">🔍 찾기</button>${oq?`<button type="button" class="btn ghost sm" id="oqx">지우기</button>`:""}</form>
         ${fsum&&Object.keys(fsum).length?`<div class="oqsum">${Object.entries(fsum).map(([n,o])=>`<span><b>${esc(n)}</b> ${o.days.size}일 · ${o.n}건 · <b class="num">${hm(o.m)}</b></span>`).join("")}</div>`:""}
-        <div class="tbl-box" style="max-height:480px"><table><thead><tr><th>날짜</th><th>이름</th><th>구분</th><th>시간</th><th>분</th><th>메모</th><th>확인</th><th></th></tr></thead><tbody>
-        ${list.map(r=>`<tr><td class="num">${oq?r.work_date.slice(2).replace(/-/g,".")+` (${WD[new Date(r.work_date+"T00:00:00Z").getUTCDay()]})`:`${+r.work_date.slice(5,7)}/${+r.work_date.slice(8)}`}</td><td>${esc(r.staff_name)}</td><td>${esc(r.kind)}</td><td class="num">${minTxt(r.start_min)}~${minTxt(r.end_min)}</td><td class="num">${r.minutes}</td><td>${esc(r.note||"")}</td>
+        <div class="tbl-box" style="max-height:480px"><table><thead><tr><th>날짜</th><th>이름</th><th>구분</th><th>시간</th><th>${OT_DEC_BR.includes(S.branch)?"시간(h)":"분"}</th><th>메모</th><th>확인</th><th></th></tr></thead><tbody>
+        ${list.map(r=>`<tr><td class="num">${oq?r.work_date.slice(2).replace(/-/g,".")+` (${WD[new Date(r.work_date+"T00:00:00Z").getUTCDay()]})`:`${+r.work_date.slice(5,7)}/${+r.work_date.slice(8)}`}</td><td>${esc(r.staff_name)}</td><td>${esc(r.kind)}</td><td class="num">${minTxt(r.start_min)}~${minTxt(r.end_min)}</td><td class="num">${OT_DEC_BR.includes(S.branch)?(r.minutes/60).toFixed(2):r.minutes}</td><td>${esc(r.note||"")}</td>
           <td>${r.approved?`<span class="pill ok">확인</span>`:canApprove?`<button class="btn ghost sm" data-oap="${r.id}">확인</button>`:`<span class="pill wait">대기</span>`}</td>
           <td>${(lv<=3||!r.approved)?`<button class="btn ghost sm" data-odel="${r.id}">삭제</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8" class="meta">${oq?`"${esc(oq)}" 이름의 연장근무 기록이 없습니다.`:"기록이 없습니다."}</td></tr>`}
       </tbody></table></div></section>
@@ -3193,8 +3200,9 @@ async function renderOvertime(){
     const {error}=await sb.from("overtime").insert(row); if(error) return toast(errMsg(error)); toast("추가했습니다"); st.month=row.work_date.slice(0,7); renderOvertime(); };
   document.querySelectorAll("[data-oap]").forEach(b=>b.onclick=async()=>{ const {error}=await sb.from("overtime").update({approved:true}).eq("id",b.dataset.oap); if(error) return toast(errMsg(error)); renderOvertime(); });
   document.querySelectorAll("[data-odel]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="한 번 더"; return; } const {error}=await sb.from("overtime").delete().eq("id",b.dataset.odel); if(error) return toast(errMsg(error)); renderOvertime(); });
-  $("otcsv").onclick=()=>{ const head=["부서","이름",...OT_KINDS.map(k=>k+"(분)"),"합계(분)","건수"]; const lines=[head,...people.map(p=>[p.dept||"",p.name,...OT_KINDS.map(k=>p[k]||0),p.tot,p.n])];
-    const detail=[["날짜","이름","부서","구분","시작","끝","분","메모","확인"],...shown.map(r=>[r.work_date,r.staff_name,r.dept||"",r.kind,minTxt(r.start_min),minTxt(r.end_min),r.minutes,r.note||"",r.approved?"O":""])];
+  $("otcsv").onclick=()=>{ const DH=OT_DEC_BR.includes(S.branch), u=x=>DH?((x||0)/60).toFixed(2):(x||0);
+    const head=["부서","이름",...OT_KINDS.map(k=>k+(DH?"(시간)":"(분)")),DH?"합계(시간)":"합계(분)","건수"]; const lines=[head,...people.map(p=>[p.dept||"",p.name,...OT_KINDS.map(k=>u(p[k])),u(p.tot),p.n])];
+    const detail=[["날짜","이름","부서","구분","시작","끝",DH?"시간":"분","메모","확인"],...shown.map(r=>[r.work_date,r.staff_name,r.dept||"",r.kind,minTxt(r.start_min),minTxt(r.end_min),u(r.minutes),r.note||"",r.approved?"O":""])];
     downloadCSV(`연장근무_${st.month}.csv`,[...lines,[],...detail]); };
 }
 function downloadCSV(name,rows){ const csv="﻿"+rows.map(r=>r.map(v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }).join(",")).join("\r\n");
@@ -3224,7 +3232,8 @@ const SHEET_BOOKS = { "gt-os": { "수술": [
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]},
   {id:"landkit", name:"랜딩 기구 세트", mode:"set", setPhoto:true, sets:["clavicle set","maleolar set","radius set","hand set","ccs 4.0 set","mini cable","head less set"], tables:[
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]} ] } };
-const REG_MOVE_BR=["gt-os"];   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
+const REG_MOVE_BR=["gt-os"];
+const REG_SAVE_BR=["gt-os"];   /* 보안 목록은 칸을 고쳐도 [저장]을 눌러야 저장 (운정점 12/2) */   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
 const KIT_REGS={"수술 기구":"kit","랜딩 기구":"landkit"};   /* 업무 기록부 목록 이름 → 세트 장부 (11/26 운정점: 랜딩 기구도 세트별로) */
 const sheetBooksOf=dept=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).filter(b=>b.mode!=="set");
 const sheetBook=(dept,id)=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).find(b=>b.id===id);
@@ -3712,7 +3721,9 @@ async function renderRegisters(opts={}){
   const tabOf=r=>String(r.data?.[tcol.key]||"").trim()||tcol.opts[0]; const tabCnt=tcol?Object.fromEntries(tcol.opts.map(o=>[o,rows.filter(r=>tabOf(r)===o).length])):{};
   const shownAll=(q?rows.filter(r=>Object.values(r.data||{}).join(" ").toLowerCase().includes(q)):rows).filter(r=>!tcol||tv==="전체"||tabOf(r)===tv); const shown=shownAll.slice(0,st.limit);
   const DUTYB=!opts.filter&&(DUTY_REG_BR[S.branch]||[]).includes(st.dept); if(!DUTYB) st.duty=false;
-  const ed=cur&&canRegWrite(cur.dept); const edDef=ed&&S.me.level<=3; const canMv=ed&&!cur.date_col&&REG_MOVE_BR.includes(S.branch); if(ed) regShareQ(cur);
+  const ed=cur&&canRegWrite(cur.dept); const edDef=ed&&S.me.level<=3; const canMv=ed&&!cur.date_col&&REG_MOVE_BR.includes(S.branch);
+  const saveMode=ed&&REG_SAVE_BR.includes(S.branch)&&cur.dept==="보안"; const PEND=(st.pend ||= {}); const pend=saveMode?(PEND[cur.id] ||= {}):null;
+  if(pend) rows.forEach(r=>{ if(pend[r.id]) r.data=pend[r.id]; }); if(ed) regShareQ(cur);
   let hidRegs=[]; if(S.me.level<=3&&canRegWrite(st.dept)){ const {data:hr}=await sb.from("registers").select("id,name").eq("branch_id",S.branch).eq("dept",st.dept).eq("active",false).order("sort"); hidRegs=hr||[]; }
   const regSum=()=>{ const g=cols.find(c=>c.group); if(!g) return ""; const sc=cols.filter(c=>c.sum); const by={};
           const num=v=>{ const n=+String(v??"").replace(/[,\s원]/g,""); return isFinite(n)?n:0; };
@@ -3725,6 +3736,7 @@ async function renderRegisters(opts={}){
     <div class="page-h"><div><h2>${opts.pageTitle||(fixed?"기본정보·연락망":"업무 기록부")}</h2><div class="meta">${fixed?(opts.title||"공통 자료"):"부서별로 구글시트처럼 쓰는 목록 · 칸을 누르면 바로 고칩니다"}${cur?` · ${esc(cur.name)} ${shownAll.length}행`:""}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="rq" placeholder="이 목록에서 찾기" value="${esc(st.q)}" style="height:32px;padding:0 10px;width:170px">
+        ${saveMode?`<span class="rsavebar${Object.keys(pend).length?" on":""}"><button class="btn sm" id="rsave" ${Object.keys(pend).length?"":"disabled"}>💾 저장${Object.keys(pend).length?` (${Object.keys(pend).length}줄)`:""}</button>${Object.keys(pend).length?`<button class="btn ghost sm" id="rundo">고친 것 취소</button>`:`<span class="meta">고친 칸은 [저장]을 눌러야 저장됩니다</span>`}</span>`:""}
         ${cur?`<button class="btn ghost sm" id="rcsv">CSV 받기</button>`:""}${ed?`<button class="btn sm" id="radd">+ 행 추가</button>`:""}${ed&&cur&&(cur.columns||[]).some(c=>c.sticky)?`<button class="btn sm" id="rdcol" title="오른쪽 끝에 날짜 열을 하나 붙입니다">+ 날짜 추가</button>`:""}</div></div>
     ${opts.top||""}${fixed?"":`<div class="chips">${REG_DEPTS.filter(toolOk).map(d=>`<button class="fchip" data-rd="${d}" aria-pressed="${st.dept===d}">${d}${counts[d]?` <small>${counts[d]}</small>`:""}</button>`).join("")}</div>`}
     <div class="doc-shell${hideL?" nolist":""}">
@@ -3738,8 +3750,8 @@ async function renderRegisters(opts={}){
         ${cur.memo?`<details style="margin-bottom:8px"><summary class="meta">안내 문구 보기</summary><pre class="memo">${esc(cur.memo)}</pre></details>`:""}
         ${tcol?`<div class="seg" role="group" aria-label="${esc(tcol.label)}" style="margin:0 0 8px">${[...tcol.opts,"전체"].map(o=>`<button data-rtab="${esc(o)}" aria-pressed="${tv===o}">${esc(o)} <small>${o==="전체"?rows.length:tabCnt[o]}</small></button>`).join("")}</div>`:""}
         ${regSum()}
-        <div class="tbl-box reg-box"><table class="reg${opts.nowrap?" nowrap":""}${cols.some(c=>c.fit)?" fit":""}${cols.some(c=>c.sticky)?" stk":""}"><thead><tr>${cols.map(c=>`<th${c.w?` style="min-width:${+c.w}px"`:""}${c.sticky?' class="stk"':c.dcol?' class="dcol"':""}>${esc(c.label)}</th>`).join("")}${ed?"<th></th>":""}</tr></thead><tbody>
-          ${shown.map(r=>{ const dcol=cols.find(c=>c.deptcolor); const rc=dcol?roleColor(r.data?.[dcol.key]):null; return `<tr data-r="${r.id}"${rc?` class="rcol" style="--rc:${rc}"`:""}>${cols.map(c=>`<td data-k="${esc(c.key)}" ${c.deptcolor&&rc?'class="rcc"':c.sticky?'class="stk"':c.dcol?'class="dcol"':""} ${c.w?`style="min-width:${+c.w}px;white-space:normal"`:""} ${ed?'tabindex="0"':""}>${esc(r.data?.[c.key]??"")}</td>`).join("")}${ed?`<td class="rx">${canMv?`<button class="nmbtn" data-rmv="${r.id}|-1" aria-label="위로" title="한 줄 위로">▲</button><button class="nmbtn" data-rmv="${r.id}|1" aria-label="아래로" title="한 줄 아래로">▼</button>`:""}<button class="nmbtn" data-rdel="${r.id}" aria-label="행 삭제" title="행 삭제">×</button></td>`:""}</tr>`; }).join("")||`<tr><td colspan="99" class="meta">자료가 없습니다.</td></tr>`}
+        <div class="tbl-box reg-box"><table class="reg${opts.nowrap?" nowrap":""}${cols.some(c=>c.fit)?" fit":""}${cols.some(c=>c.sticky)?" stk":""}"><thead><tr>${canMv?`<th class="rdh" title="⠿를 잡고 끌어서 줄 순서 바꾸기"></th>`:""}${cols.map(c=>`<th${c.w?` style="min-width:${+c.w}px"`:""}${c.sticky?' class="stk"':c.dcol?' class="dcol"':""}>${esc(c.label)}</th>`).join("")}${ed?"<th></th>":""}</tr></thead><tbody>
+          ${shown.map(r=>{ const dcol=cols.find(c=>c.deptcolor); const rc=dcol?roleColor(r.data?.[dcol.key]):null; return `<tr data-r="${r.id}"${rc?` class="rcol" style="--rc:${rc}"`:""}>${canMv?`<td class="rdh" draggable="true" title="잡고 끌어서 위·아래로 옮기기" aria-label="줄 옮기기">⠿</td>`:""}${cols.map(c=>`<td data-k="${esc(c.key)}" ${c.deptcolor&&rc?'class="rcc"':c.sticky?'class="stk"':c.dcol?'class="dcol"':""} ${c.w?`style="min-width:${+c.w}px;white-space:normal"`:""} ${ed?'tabindex="0"':""}>${esc(r.data?.[c.key]??"")}</td>`).join("")}${ed?`<td class="rx">${canMv?`<button class="nmbtn" data-rmv="${r.id}|-1" aria-label="위로" title="한 줄 위로">▲</button><button class="nmbtn" data-rmv="${r.id}|1" aria-label="아래로" title="한 줄 아래로">▼</button>`:""}<button class="nmbtn" data-rdel="${r.id}" aria-label="행 삭제" title="행 삭제">×</button></td>`:""}</tr>`; }).join("")||`<tr><td colspan="99" class="meta">자료가 없습니다.</td></tr>`}
         </tbody></table></div>
         ${shownAll.length>shown.length?`<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="rmore">${shownAll.length-shown.length}행 더 보기</button></div>`:""}`
       :`<div class="empty">왼쪽에서 목록을 고르세요.</div>`}</section>
@@ -3772,6 +3784,23 @@ async function renderRegisters(opts={}){
     data[cur.date_col]= /^월$/.test(lab.trim()) ? m.replace("-",".") : st.day ? st.day : (m===cm ? kstToday() : `${+m.slice(5)}/1`); } let srt=-1; if(!cur.date_col){ const ss=rows.map(r=>+r.sort||0).sort((x,y)=>x-y); const la=st.lastAdd; const prev=la&&la.reg===cur.id&&Date.now()-la.at<15*60e3?ss.find(x=>x===la.sort):undefined;
       if(prev!==undefined){ const nx=ss.find(x=>x>prev); srt=nx==null?prev+1000:(nx-prev>1?Math.floor((prev+nx)/2):null); } else srt=null; if(srt==null) srt=(ss.length?ss[0]:0)-1000; st.lastAdd={reg:cur.id,sort:srt,at:Date.now()}; } // 맨 위에 새 줄, 이어서 추가하면 그 아래로
     const {data:row,error}=await sb.from("register_rows").insert({register_id:cur.id,branch_id:S.branch,data,row_date:dateOf(data),sort:srt}).select("id").single(); if(error) return toast(errMsg(error)); st.q=""; await renderRegisters(opts); const td=document.querySelector(`tr[data-r="${row.id}"] td[data-k]`); if(td) td.click(); };
+  if(pend){ Object.keys(pend).forEach(id=>document.querySelectorAll(`tr[data-r="${id}"] td[data-k]`).forEach(td=>td.classList.add("rpend0")));
+    if($("rsave")) $("rsave").onclick=async()=>{ const L=Object.entries(pend); if(!L.length) return; const b=$("rsave"); b.disabled=true; b.textContent="저장 중…";
+      for(const [id,data] of L){ const {error}=await sb.from("register_rows").update({data,row_date:dateOf(data)}).eq("id",+id); if(error){ toast(errMsg(error)); b.disabled=false; b.textContent=`💾 저장 (${Object.keys(pend).length}줄)`; return; } delete pend[id]; }
+      regShareQ(cur); toast(`${L.length}줄 저장했습니다`); renderRegisters(opts); };
+    if($("rundo")) $("rundo").onclick=()=>{ if(!confirm("저장 안 한 고친 내용을 모두 버릴까요?")) return; PEND[cur.id]={}; renderRegisters(opts); };
+    window.onbeforeunload=()=>Object.keys(pend).length?"저장 안 한 내용이 있습니다":undefined; }
+  /* 줄 끌어서 옮기기 (⠿ 잡고) */
+  if(canMv){ let dragId=null; document.querySelectorAll("table.reg td.rdh[draggable]").forEach(h=>{ const tr=h.parentElement;
+      h.ondragstart=e=>{ dragId=+tr.dataset.r; tr.classList.add("rdrag"); e.dataTransfer.effectAllowed="move"; try{ e.dataTransfer.setData("text/plain",String(dragId)); }catch(_){} };
+      h.ondragend=()=>{ tr.classList.remove("rdrag"); document.querySelectorAll("tr.rdover,tr.rdunder").forEach(x=>x.classList.remove("rdover","rdunder")); }; });
+    document.querySelectorAll("table.reg tbody tr[data-r]").forEach(tr=>{
+      tr.ondragover=e=>{ if(dragId==null) return; e.preventDefault(); const up=e.offsetY<tr.offsetHeight/2; tr.classList.toggle("rdover",up); tr.classList.toggle("rdunder",!up); };
+      tr.ondragleave=()=>tr.classList.remove("rdover","rdunder");
+      tr.ondrop=async e=>{ e.preventDefault(); const tid=+tr.dataset.r, up=tr.classList.contains("rdover"); tr.classList.remove("rdover","rdunder"); if(dragId==null||tid===dragId) return;
+        const L=rows.slice().sort((a,b)=>a.sort-b.sort||a.id-b.id); const a=L.find(r=>r.id===dragId); L.splice(L.indexOf(a),1); let ix=L.findIndex(r=>r.id===tid); if(!up) ix++; L.splice(ix,0,a); dragId=null;
+        for(let x=0;x<L.length;x++){ if(L[x].sort!==x+1){ L[x].sort=x+1; const {error}=await sb.from("register_rows").update({sort:x+1}).eq("id",L[x].id); if(error) return toast(errMsg(error)); } }
+        rows.sort((x,y)=>x.sort-y.sort||x.id-y.id); const src=document.querySelector(`tr[data-r="${a.id}"]`); if(src){ if(up) tr.before(src); else tr.after(src); } toast("줄을 옮겼습니다"); }; }); }
   if(ed){ const byId=Object.fromEntries(rows.map(r=>[r.id,r]));
     document.querySelectorAll("table.reg td[data-k]").forEach(td=>{ const open=()=>{ if(td.querySelector("textarea")) return; const tr=td.parentElement, rid=+tr.dataset.r, k=td.dataset.k, row=byId[rid]; const old=row.data?.[k]??"";
         const col=cols.find(c=>c.key===k)||{}; const lk=LK[k]; const isOpt=Array.isArray(col.opts)&&col.opts.length, isDate=!isOpt&&k===cur.date_col&&(!String(old).trim()||/^\d{4}-\d{2}-\d{2}$/.test(String(old).trim()));
@@ -3782,6 +3811,7 @@ async function renderRegisters(opts={}){
         td.textContent=""; td.appendChild(ta); ta.focus(); if(ta.select&&!isDate) try{ ta.select(); }catch(_){} if(isOpt){ ta.onchange=()=>ta.blur(); try{ ta.showPicker&&ta.showPicker(); }catch(_){} }
         let done=false; const fin=async save=>{ if(done) return; done=true; const v=ta.value; td.textContent=save?v:old; if(!save||v===old) return; const data={...(row.data||{}),[k]:v}; if(!v) delete data[k];
           const hit=lk&&lk.map[String(v).trim()]; if(hit) Object.entries(lk.fill).forEach(([to,from])=>{ if(hit[from]!=null&&hit[from]!==""){ data[to]=String(hit[from]); const t2=tr.querySelector(`td[data-k="${CSS.escape(to)}"]`); if(t2&&!t2.querySelector(".regin")) t2.textContent=data[to]; } });
+          if(pend){ pend[rid]=data; row.data=data; td.classList.add("rpend"); const n=Object.keys(pend).length; const b=$("rsave"); if(b){ b.disabled=false; b.textContent=`💾 저장 (${n}줄)`; b.parentElement.classList.add("on"); } return; }
           const {error}=await sb.from("register_rows").update({data,row_date:dateOf(data)}).eq("id",rid); if(error){ toast(errMsg(error)); td.textContent=old; return; } row.data=data; regShareQ(cur); const rs=document.querySelector(".regsum"); if(rs&&(hit||cols.find(c=>c.key===k)?.group||cols.find(c=>c.key===k)?.sum)) rs.outerHTML=regSum(); };
         const mv=(dr,dc)=>fin(true).then(()=>{ const t=regNb(td,dr,dc); if(t) t.click(); });
         ta.onkeydown=e=>{ const single=!/\n/.test(ta.value||""); const at0=ta.selectionStart===0&&ta.selectionEnd===0, atEnd=ta.selectionStart!=null&&ta.selectionStart===String(ta.value).length;
@@ -3981,6 +4011,125 @@ function legalLeave(hire,year,asOf){ if(!hire||!/^\d{4}-\d{2}-\d{2}$/.test(hire)
   const why=[A.monthly?`입사 후 만근 ${A.monthly}개월 → ${A.monthly}일`:"", A.ann?`${A.yrs}년 근속(${md(addMonthsISO(hire,12*A.yrs))}) ${A.ann}일`:""].filter(Boolean).join(" + ")||(cut<ye?"아직 만근한 달이 없습니다":`${year}년에 새로 생기는 연차 없음`);
   const nextTxt=A.next?`다음 1일: ${md(A.next)}`:A.annNext?`${md(A.annNext.d)}에 ${A.annNext.v}일`:"";
   return {days:A.monthly+A.ann, full:F.monthly+F.ann, monthly:A.monthly, ann:A.ann, yrs:A.yrs, why, nextTxt}; }
+/* ===== 인센티브 (보안 · 1·2등급, 운정점 12/2) =====
+   건수 = ERP 기록에서 자동으로 세고, 손으로 고칠 수 있음 · 금액 = 건수 × 인센(직접 입력) · 달마다 [저장] · CSV 받기 */
+const INC_BR=["gt-os"];
+const INC_ITEMS=[
+  {k:"iv_n", part:"간호", label:"IV인센", src:"간호 업무기록부 'IV 내역' 직원명별 줄 수"},
+  {k:"fluid",part:"간호", label:"수액인센", src:"간호 업무기록부 '수액 판매 내역' 직원명별 줄 수"},
+  {k:"carm", part:"영상", label:"C-arm인센", src:"C-arm 카운트 (방사선사 · 원장, 감소분 제외)"},
+  {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼 제외) · 검사자 선생님 + 니들링 원장"},
+  {k:"dosu", part:"물치", label:"도수인센", src:"도수·충격파 스케줄 '완료' 중 도수 (도수상담 제외) · 치료사별"},
+  {k:"shock",part:"물치", label:"충격파인센", src:"도수·충격파 스케줄 '완료' 중 충격파 (서비스충격파 제외) · 치료사별"},
+  {k:"mtx",  part:"물치", label:"수기+인솔인센", src:"수기치료 카운트 + 스케줄 '완료' 중 인솔·제작"},
+  {k:"op",   part:"수술", label:"수술인센", src:"수술 업무기록부 '수술 일정' 그 달 전체 건수 (수술팀 각자)"},
+  {k:"iv_w", part:"병동", label:"IV인센", src:"병동 업무기록부 '병동IV내역' 직원명별 줄 수"}];
+async function incAuto(ym){
+  const R=monthRange(ym), A={}; INC_ITEMS.forEach(i=>A[i.k]={});
+  const put=(k,name,n,role)=>{ name=String(name||"").trim(); if(!name||!n) return; const o=A[k][name] ||= {cnt:0,role}; o.cnt+=n; if(role) o.role=role; };
+  const doc=s=>{ s=String(s||"").trim(); return /원장$/.test(s)&&s!=="대표원장"?s.replace(/\s*원장$/,""):s; };
+  const {data:regs}=await sb.from("registers").select("id,dept,name").eq("branch_id",S.branch);
+  const rid=(d,n)=>(regs||[]).find(r=>r.dept===d&&r.name===n)?.id;
+  const RG={iv_n:rid("간호","IV 내역"),fluid:rid("간호","수액 판매 내역"),iv_w:rid("병동","병동IV내역"),op:rid("수술","수술 일정")};
+  const ids=Object.values(RG).filter(Boolean);
+  const [rr,ap,ca,mx,sf]=await Promise.all([
+    ids.length?allRows(()=>sb.from("register_rows").select("register_id,data").in("register_id",ids).gte("row_date",R.start).lte("row_date",R.end)):{data:[]},
+    allRows(()=>sb.from("appointments").select("kind,item,staff,needle_doctor,doctor,status").eq("branch_id",S.branch).gte("appt_date",R.start).lte("appt_date",R.end)),
+    allRows(()=>sb.from("carm_counts").select("kind,name,cnt").eq("branch_id",S.branch).gte("cdate",R.start).lte("cdate",R.end)),
+    allRows(()=>sb.from("mtx_counts").select("name,cnt").eq("branch_id",S.branch).gte("cdate",R.start).lte("cdate",R.end)),
+    sb.from("staff").select("name,dept").eq("branch_id",S.branch).eq("active",true).eq("dept","수술")]);
+  const errs=[rr,ap,ca,mx,sf].filter(x=>x.error).map(x=>errMsg(x.error));
+  let opN=0; (rr.data||[]).forEach(r=>{ if(r.register_id===RG.op){ opN++; return; } const k=Object.keys(RG).find(k=>RG[k]===r.register_id); if(k) put(k,r.data?.c1,1,"선생님"); });
+  (sf.data||[]).forEach(s=>put("op",s.name,opN,"선생님"));
+  (ca.data||[]).forEach(c=>{ if(c.kind==="tech") put("carm",c.name,c.cnt,"선생님"); else if(c.kind==="doc") put("carm",doc(c.name),c.cnt,"원장"); });
+  (ap.data||[]).forEach(a=>{ const it=a.item||"";
+    if(a.kind==="emg"){ if(/취소|노쇼/.test(a.status||"")) return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.needle_doctor||a.doctor),1,"원장"); return; }
+    if(a.kind!=="pt"||a.status!=="완료") return;
+    if(isDosu(it)) put("dosu",a.staff,1,"선생님"); else if(isShock(it)) put("shock",a.staff,1,"선생님"); else if(/인솔|제작/.test(it)) put("mtx",a.staff,1,"선생님"); });
+  (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
+  return {A,opN,errs};
+}
+async function renderIncentive(){
+  const main=$("main"); if(S.me.level>2){ main.innerHTML=`<div class="wrap"><div class="empty">1·2등급만 볼 수 있습니다.</div></div>`; return; }
+  main.innerHTML=`<div class="wrap"><p class="meta">ERP 기록에서 건수를 세는 중…</p></div>`;
+  const st=S.incV ||= {ym:kstToday().slice(0,7)}; const ym=st.ym;
+  const [{A,opN,errs},sv,prev]=await Promise.all([incAuto(ym),
+    sb.from("incentive_months").select("data,updated_at").eq("branch_id",S.branch).eq("ym",ym).maybeSingle(),
+    sb.from("incentive_months").select("ym,data").eq("branch_id",S.branch).lt("ym",ym).order("ym",{ascending:false}).limit(1)]);
+  if(sv.error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(sv.error))}<br><span class="meta">인센티브 표를 읽지 못했습니다.</span></div></div>`; return; }
+  const saved=!!sv.data; let D=sv.data?.data||null; let carried=null;
+  if(!D){ D={rate:{},rows:{}}; const P=prev.data?.[0]; if(P){ carried=P.ym; D.rate={...(P.data.rate||{})}; Object.entries(P.data.rows||{}).forEach(([k,o])=>{ D.rows[k]={}; Object.entries(o).forEach(([n,x])=>{ if(x.r!=null||x.add) D.rows[k][n]={r:x.r??null,role:x.role,add:x.add||undefined}; }); }); } }
+  D.rate ||= {}; D.rows ||= {};
+  let dirty=false;
+  const rowsOf=k=>{ const o=D.rows[k] ||= {}; const names=new Set([...Object.keys(A[k]),...Object.keys(o).filter(n=>o[n].add)]);
+    return [...names].filter(n=>!o[n]?.hide).map(n=>{ const a=A[k][n], x=o[n]||{}; const auto=a?.cnt||0; const cnt=x.c!=null?+x.c:auto; const rate=x.r!=null?+x.r:(+D.rate[k]||0);
+      return {n,role:x.role||a?.role||"선생님",auto,cnt,man:x.c!=null,rate,ownRate:x.r!=null,amt:Math.round(cnt*rate),add:!!x.add}; })
+      .sort((a,b)=>(a.role===b.role?0:a.role==="원장"?1:-1)||b.cnt-a.cnt||a.n.localeCompare(b.n,"ko")); };
+  const num=v=>{ const x=parseFloat(String(v).replace(/,/g,"")); return isFinite(x)?x:null; };
+  const sumHtml=()=>{ const per={}; let tot=0; INC_ITEMS.forEach(it=>rowsOf(it.k).forEach(r=>{ tot+=r.amt; const p=per[r.n] ||= {role:r.role,parts:new Set(),amt:0,items:[]}; p.amt+=r.amt; p.parts.add(it.part); if(r.amt) p.items.push(`${it.part} ${it.label} ${won(r.amt)}`); }));
+    const P=Object.entries(per).filter(([,p])=>p.amt).sort((a,b)=>b[1].amt-a[1].amt);
+    return `<h3>사람별 합계 <span>총 ${won(tot)}원 · ${P.length}명</span></h3><div class="tbl-box" style="max-height:360px"><table><thead><tr><th>이름</th><th>구분</th><th>파트</th><th>내역</th><th>합계</th></tr></thead><tbody>
+        ${P.map(([n,p])=>`<tr><td><b>${esc(n)}</b></td><td>${esc(p.role)}</td><td>${esc([...p.parts].join(", "))}</td><td class="meta">${esc(p.items.join(" · "))}</td><td class="num"><b>${won(p.amt)}</b></td></tr>`).join("")||`<tr><td colspan="5" class="meta">인센 값을 넣으면 사람별 금액이 나옵니다.</td></tr>`}
+        </tbody><tfoot><tr><th colspan="4">총합계</th><th class="num">${won(tot)}원</th></tr></tfoot></table></div>`; };
+  /* 칸을 고칠 때는 화면을 다시 그리지 않고 금액·합계만 바꿈 (입력 중인 칸이 사라지지 않게) */
+  const upd=()=>{ INC_ITEMS.forEach(it=>{ const L=rowsOf(it.k); L.forEach(r=>{ const c=document.querySelector(`[data-amt="${CSS.escape(it.k+"|"+r.n)}"]`); if(c) c.innerHTML=`<b>${won(r.amt)}</b>`; const ri=document.querySelector(`[data-ir="${CSS.escape(it.k+"|"+r.n)}"]`); if(ri) ri.placeholder=D.rate[it.k]??0; const ci=document.querySelector(`[data-ic="${CSS.escape(it.k+"|"+r.n)}"]`); if(ci) ci.closest("tr").classList.toggle("incman",r.man); });
+      const sb2=document.querySelector(`[data-sub="${it.k}"]`); if(sb2) sb2.textContent=won(L.reduce((s,r)=>s+r.amt,0))+"원"; });
+    $("isum").innerHTML=sumHtml(); const b=$("isave"); if(b&&dirty){ b.classList.add("incdirty"); b.textContent="💾 저장 (고친 것 있음)"; } };
+  const draw=()=>{ const y=window.scrollY;
+    const secs=INC_ITEMS.map(it=>{ const L=rowsOf(it.k); const sub=L.reduce((s,r)=>s+r.amt,0);
+      return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}${it.k==="op"?` · 이번 달 ${opN}건`:""}</span></h3>
+        <div class="incbar"><label>인센 (일괄) <input class="num" data-irate="${it.k}" value="${D.rate[it.k]??""}" inputmode="decimal" placeholder="0" style="width:90px"></label>
+          <button class="btn ghost sm" data-iall="${it.k}" title="이 항목의 사람별 인센을 모두 일괄 값으로 바꿉니다">모두 일괄 값으로</button>
+          <form data-iadd="${it.k}" class="incadd"><input placeholder="이름 추가" style="width:110px"><select><option>선생님</option><option>원장</option></select><button class="btn ghost sm">+ 추가</button></form>
+          <span class="meta" style="margin-left:auto">소계 <b class="num" data-sub="${it.k}">${won(sub)}원</b></span></div>
+        <div class="tbl-box"><table class="inct"><thead><tr><th>이름</th><th>구분</th><th>ERP 건수</th><th>건수</th><th>인센</th><th>금액 (건수×인센)</th><th></th></tr></thead><tbody>
+        ${L.map(r=>`<tr${r.man?' class="incman"':""}><td><b>${esc(r.n)}</b>${r.add?` <span class="pill off">직접 추가</span>`:""}</td><td>${esc(r.role)}</td><td class="num">${r.auto}</td>
+          <td><input class="num" data-ic="${it.k}|${esc(r.n)}" value="${r.cnt}" inputmode="decimal" style="width:70px" title="손으로 고치면 노란색 · 비우면 ERP 건수로">${r.man?` <button class="linkbtn" data-icx="${it.k}|${esc(r.n)}" title="ERP 건수로 되돌리기">↺</button>`:""}</td>
+          <td><input class="num${r.ownRate?" own":""}" data-ir="${it.k}|${esc(r.n)}" value="${r.rate||""}" placeholder="${D.rate[it.k]??0}" inputmode="decimal" style="width:80px"></td>
+          <td class="num" data-amt="${it.k}|${esc(r.n)}"><b>${won(r.amt)}</b></td><td><button class="btn ghost sm" data-ihide="${it.k}|${esc(r.n)}" title="이번 달 이 항목에서 빼기">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="meta">이번 달 기록이 없습니다.</td></tr>`}
+        </tbody></table></div></section>`; }).join("");
+    main.innerHTML=`<div class="wrap"><div class="page-h"><div><h2>🔒 인센티브</h2><div class="meta">월 임금 정산용 · 건수는 ERP 기록에서 자동 (칸을 고치면 손으로 고친 값) · 금액 = 건수 × 인센 · 1·2등급만</div></div>
+      <div class="incnav"><button class="btn ghost sm" id="imp" aria-label="이전 달">◀</button><input type="month" id="iym" value="${ym}" style="height:32px"><button class="btn ghost sm" id="imn" aria-label="다음 달">▶</button>
+        <button class="btn sm${dirty?" incdirty":""}" id="isave">💾 저장${dirty?" (고친 것 있음)":""}</button><button class="btn ghost sm" id="icsv">CSV 받기</button></div></div>
+      <p class="meta">${saved?`저장된 달 · 마지막 저장 ${esc((sv.data.updated_at||"").slice(0,16).replace("T"," "))}`:carried?`아직 저장 안 한 달 · 인센 값은 ${+carried.slice(5)}월 것을 가져왔습니다`:"아직 저장 안 한 달"}${errs.length?` · <span style="color:#c0392b">일부 기록을 못 읽음: ${esc(errs[0])}</span>`:""}</p>
+      <section class="panel" id="isum">${sumHtml()}</section>${secs}</div>`;
+    window.scrollTo(0,y); bind(); };
+  const ent=(k,n)=>((D.rows[k] ||= {})[n] ||= {});
+  let tmr=0; const mark=()=>{ dirty=true; clearTimeout(tmr); tmr=setTimeout(draw,0); };
+  const bind=()=>{
+    const go=d=>{ if(dirty&&!confirm("저장 안 한 내용이 있습니다. 다른 달로 갈까요?")) return; st.ym=d; renderIncentive(); };
+    $("imp").onclick=()=>go(shiftMonth(ym,-1)); $("imn").onclick=()=>go(shiftMonth(ym,1)); $("iym").onchange=e=>e.target.value&&go(e.target.value);
+    main.querySelectorAll("button").forEach(b=>b.onmousedown=e=>e.preventDefault());   /* 칸 입력 중 버튼을 눌러도 화면이 먼저 바뀌어 클릭이 사라지지 않게 */
+    const inp=(sel,fn)=>document.querySelectorAll(sel).forEach(i=>{ i.oninput=()=>{ fn(i); dirty=true; upd(); }; i.onchange=()=>{ fn(i); dirty=true; upd(); }; });
+    inp("[data-irate]",i=>{ const v=num(i.value); if(v==null) delete D.rate[i.dataset.irate]; else D.rate[i.dataset.irate]=v; });
+    document.querySelectorAll("[data-iall]").forEach(b=>b.onclick=()=>{ const k=b.dataset.iall; Object.values(D.rows[k]||{}).forEach(x=>{ x.r=null; }); mark(); toast("이 항목의 인센을 모두 일괄 값으로 맞췄습니다"); });
+    const kn=s=>{ const i=s.indexOf("|"); return [s.slice(0,i),s.slice(i+1)]; };
+    inp("[data-ic]",i=>{ const [k,n]=kn(i.dataset.ic); const v=num(i.value); const a=A[k][n]?.cnt||0; ent(k,n).c=(v==null||(v===a&&!ent(k,n).add))?null:v; });
+    document.querySelectorAll("[data-icx]").forEach(b=>b.onclick=()=>{ const [k,n]=kn(b.dataset.icx); ent(k,n).c=null; mark(); });
+    inp("[data-ir]",i=>{ const [k,n]=kn(i.dataset.ir); ent(k,n).r=num(i.value); });
+    document.querySelectorAll("[data-ihide]").forEach(b=>b.onclick=()=>{ const [k,n]=kn(b.dataset.ihide); const x=ent(k,n); if(x.add) delete D.rows[k][n]; else x.hide=true; mark(); });
+    document.querySelectorAll("[data-iadd]").forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const n=f.querySelector("input").value.trim(); if(!n) return; const x=ent(f.dataset.iadd,n); x.add=true; x.hide=false; x.role=f.querySelector("select").value; if(x.c==null&&!A[f.dataset.iadd][n]) x.c=0; mark(); });
+    $("isave").onclick=async()=>{ const b=$("isave"); b.disabled=true; b.textContent="저장 중…";
+      Object.values(D.rows).forEach(o=>Object.keys(o).forEach(n=>{ const x=o[n]; if(x.c==null&&x.r==null&&!x.hide&&!x.add) delete o[n]; }));
+      const {error}=await sb.from("incentive_months").upsert({branch_id:S.branch,ym,data:D,updated_by:S.user?.id||null,updated_at:new Date().toISOString()});
+      if(error){ b.disabled=false; b.textContent="💾 저장"; return toast(errMsg(error)); } dirty=false; toast(`${+ym.slice(5)}월 인센티브를 저장했습니다`); renderIncentive(); };
+    $("icsv").onclick=()=>{ const out=[["인센티브",ym],[],["파트","항목","이름","구분","ERP 건수","건수","손으로 고침","인센","금액"]]; const per={};
+      INC_ITEMS.forEach(it=>rowsOf(it.k).forEach(r=>{ out.push([it.part,it.label,r.n,r.role,r.auto,r.cnt,r.man?"O":"",r.rate,r.amt]); const p=per[r.n] ||= {role:r.role,amt:0}; p.amt+=r.amt; }));
+      out.push([],["사람별 합계"],["이름","구분","합계"]); let t=0; Object.entries(per).sort((a,b)=>b[1].amt-a[1].amt).forEach(([n,p])=>{ t+=p.amt; out.push([n,p.role,p.amt]); }); out.push(["총합계","",t]);
+      downloadCSV(`인센티브_${ym}.csv`,out); };
+    window.onbeforeunload=()=>dirty?"저장 안 한 내용이 있습니다":undefined; };
+  draw();
+}
+
+const LV_SHIFT_BR=["gt-os"];   /* 연차관리에 (확인된) 연차·반차를 넣으면 근무 스케줄 칸도 자동으로 바뀜 (운정점 12/2) */
+/* 근무 스케줄 칸에 휴가 반영: 원래 칸 값은 메모에 남겨 두었다가 휴가를 지우면 되돌림 */
+async function lvShift(u,on){ if(!LV_SHIFT_BR.includes(S.branch)||!u) return;
+  let sid=u.staff_id; if(!sid){ const {data}=await sb.from("staff").select("id").eq("branch_id",S.branch).eq("name",u.staff_name).limit(1); sid=data?.[0]?.id; } if(!sid) return;
+  const {data:cur}=await sb.from("shifts").select("value,note").eq("staff_id",sid).eq("work_date",u.use_date).maybeSingle();
+  if(on){ if(cur?.value===u.kind) return; const prev=cur?.value?`이전:${cur.value}`:null;
+    const {error}=await sb.from("shifts").upsert({staff_id:sid,work_date:u.use_date,branch_id:S.branch,value:u.kind,note:prev}); if(error) toast("근무 스케줄 반영 실패: "+errMsg(error)); else toast(`근무 스케줄 ${+u.use_date.slice(5,7)}/${+u.use_date.slice(8)}에 '${u.kind}' 반영`); }
+  else if(cur&&cur.value===u.kind){ const m=/^이전:(.+)$/.exec(cur.note||"");
+    const {error}=m?await sb.from("shifts").update({value:m[1],note:null}).eq("staff_id",sid).eq("work_date",u.use_date):await sb.from("shifts").delete().eq("staff_id",sid).eq("work_date",u.use_date); if(error) toast("근무 스케줄 되돌리기 실패: "+errMsg(error)); } }
 const LEAVE_KINDS={"연차":1,"오전반차":0.5,"오후반차":0.5,"반차":0.5,"병가":1,"경조사":1,"기타":1};
 const LVDEL_BR=["gt-cs"];   /* 연차관리 직원 줄 지우기 버튼 (철산점 12/2) */
 async function renderLeave(){
@@ -4044,10 +4193,11 @@ async function renderLeave(){
   $("lqf").onsubmit=e=>{ e.preventDefault(); st.lq=$("lq").value.trim(); reKeep(); };
   if($("lqx")) $("lqx").onclick=()=>{ st.lq=""; reKeep(); };
   $("lf").onsubmit=async e=>{ e.preventDefault(); const o=$("l_s").selectedOptions[0]; const days=parseFloat($("l_n").value); if(!(days>0)) return toast("일수를 확인하세요");
-    const st2=staff.find(s=>s.name===o.dataset.n); const {error}=await sb.from("leave_uses").insert({branch_id:S.branch,staff_id:st2?.id||null,staff_name:o.dataset.n,dept:o.dataset.d||null,use_date:$("l_d").value,kind:$("l_k").value,days,note:$("l_m").value.trim()||null,approved:lv<=3});
-    if(error) return toast(errMsg(error)); toast(lv<=3?"기록했습니다":"신청했습니다"); st.year=+$("l_d").value.slice(0,4); renderLeave(); };
-  document.querySelectorAll("[data-lap]").forEach(b=>b.onclick=async()=>{ const {error}=await sb.from("leave_uses").update({approved:true}).eq("id",b.dataset.lap); if(error) return toast(errMsg(error)); renderLeave(); });
-  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="한 번 더"; return; } const {error}=await sb.from("leave_uses").delete().eq("id",b.dataset.ldel); if(error) return toast(errMsg(error)); renderLeave(); });
+    const st2=staff.find(s=>s.name===o.dataset.n); const nu={branch_id:S.branch,staff_id:st2?.id||null,staff_name:o.dataset.n,dept:o.dataset.d||null,use_date:$("l_d").value,kind:$("l_k").value,days,note:$("l_m").value.trim()||null,approved:lv<=3}; const {error}=await sb.from("leave_uses").insert(nu);
+    if(error) return toast(errMsg(error)); if(nu.approved) await lvShift(nu,true); toast(lv<=3?"기록했습니다":"신청했습니다"); st.year=+$("l_d").value.slice(0,4); renderLeave(); };
+  const uOf=id=>list.find(x=>String(x.id)===String(id));
+  document.querySelectorAll("[data-lap]").forEach(b=>b.onclick=async()=>{ const {error}=await sb.from("leave_uses").update({approved:true}).eq("id",b.dataset.lap); if(error) return toast(errMsg(error)); await lvShift(uOf(b.dataset.lap),true); renderLeave(); });
+  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="한 번 더"; return; } const u0=uOf(b.dataset.ldel); const {error}=await sb.from("leave_uses").delete().eq("id",b.dataset.ldel); if(error) return toast(errMsg(error)); if(u0?.approved) await lvShift(u0,false); renderLeave(); });
   const upGrant=async(n,dept,patch)=>{ const g=grants.find(x=>x.staff_name===n); const s0=staff.find(x=>x.name===n);
     const res=g?await sb.from("leave_grants").update(patch).eq("id",g.id):await sb.from("leave_grants").insert({branch_id:S.branch,staff_id:s0?.id||null,staff_name:n,dept:dept||s0?.dept||null,year:st.year,days:0,...patch}); return res.error; };
   document.querySelectorAll("[data-lmv]").forEach(b=>b.onclick=async()=>{ const n=b.dataset.lmv, dir=+b.dataset.dir; const i=people.findIndex(p=>p.name===n), j=i+dir; if(i<0||j<0||j>=people.length) return;
