@@ -669,6 +669,7 @@ table.cmtab th.sub{font-size:11px;font-weight:500;color:var(--muted);padding:2px
 .draftbar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;background:#fff7e0;border:1px solid #f0c75e;border-radius:10px;padding:10px 14px;margin-bottom:10px}.draftbar span{color:#8a6100;font-size:13px}
 th.rdh{background:#e3eefc!important;color:#1a4f9c} th.rsh{background:#fdebe1!important;color:#a2440f} td.rd{color:#1a4f9c;font-weight:700} td.rs{color:#a2440f;font-weight:700}
 .dmbox{margin-top:12px}.dmnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dmnav select{height:32px;padding:0 8px;min-width:180px}.dmhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dmhead h3{font-size:17px;color:var(--navy)}
+.dutyt th,.dutyt td{text-align:center;white-space:nowrap;padding:5px 8px}.dutyt td.nm{text-align:left}.dutyt td b{display:block;font-size:12.5px}.dutyt td small{color:var(--muted);font-size:11px}.dutyt .cur{background:#e8f1fd}.dutyt td.tot{background:#f4f6f9}.dutyt tr.ret td{opacity:.6}
 </style>
 </head>
 <body>
@@ -3664,6 +3665,27 @@ function regNb(td,dr,dc){ const tr=td.parentElement; if(dc){ let n=dc>0?td.nextE
 const ROLE_DEPT=[[/의사|원장/,"의료진"],[/물리|물치|방과/,"물리치료"],[/방사선/,"영상의학"],[/임상/,"임상병리"],[/수술/,"수술"],[/병동/,"병동"],[/간호/,"간호"],[/원무/,"원무"],[/청소|아르바이트/,"경영지원"]];
 const roleColor=v=>{ const s=String(v||""); const m=ROLE_DEPT.find(([re])=>re.test(s)); return m?deptColor(m[1]):null; };
 function canRegWrite(dept){ const me=S.me; return me.level<=3 || me.dept===dept || (dept==="공통"&&me.level<=3); }
+/* 12/2 운정점: 간호·병동 업무 기록부 — 듀티(D·E·N·A) 개수 월별 자동 집계 (전직원 근무스케줄에서) */
+const DUTY_REG_BR={"gt-os":["간호","병동"]};
+async function fillDutyCount(box,dept,st){
+  st.dy ||= +kstToday().slice(0,4); const y=st.dy;
+  const [sr,cr]=await Promise.all([ sb.from("staff").select("id,name,dept,sort,active").eq("branch_id",S.branch).eq("dept",dept).order("sort"), sb.from("shift_codes").select("*").eq("branch_id",S.branch) ]);
+  const staff=(sr.data||[]).filter(s=>!PLACEHOLDER.test(s.name)); const codes=Object.fromEntries((cr.data||[]).map(c=>[c.code,c]));
+  const ids=staff.map(s=>s.id); const H=[]; for(let i=0;i<ids.length;i+=60){ const {data}=await allRows(()=>sb.from("shifts").select("staff_id,work_date,value").eq("branch_id",S.branch).in("staff_id",ids.slice(i,i+60)).gte("work_date",`${y}-01-01`).lte("work_date",`${y}-12-31`)); (data||[]).forEach(h=>H.push(h)); }
+  if(!box.isConnected) return;
+  const C={}; H.forEach(h=>{ const v=String(h.value||"").trim(); if(!v||isOffVal(v,codes)) return; const m=+h.work_date.slice(5,7); const o=((C[h.staff_id] ||= {})[m] ||= {wd:0}); o.wd++; const k=dutyOf(v,codes); if(k) o[k]=(o[k]||0)+1; });
+  const people=staff.filter(s=>s.active||C[s.id]); const curM=+kstToday().slice(5,7), curY=+kstToday().slice(0,4);
+  const cell=o=>o?`<b>${dutyTxt(o," ")||"–"}</b><small>${o.wd}일</small>`:"";
+  const sumO=L=>{ const o={wd:0}; L.forEach(x=>{ if(!x) return; o.wd+=x.wd; DUTY_ORD.forEach(k=>{ if(x[k]) o[k]=(o[k]||0)+x[k]; }); }); return o.wd?o:null; };
+  const M=[...Array(12)].map((_,i)=>i+1);
+  box.innerHTML=`<div style="display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:16px">📊 듀티 개수 (자동) <span class="meta" style="font-weight:400">${esc(dept)} · 전직원 근무스케줄에서 매달 자동으로 셉니다 · D 주간 · E 이브닝 · N 나이트 · A 중간 · 일 = OFF·연차 뺀 근무일</span></h3>
+    <div class="monthnav"><button class="btn ghost sm" id="dyp" aria-label="이전 해">◀</button><b class="num">${y}년</b><button class="btn ghost sm" id="dyn" aria-label="다음 해">▶</button></div></div>
+    <div class="tbl-box"><table class="dutyt"><thead><tr><th>이름</th>${M.map(m=>`<th class="${y===curY&&m===curM?"cur":""}">${m}월</th>`).join("")}<th>${y}년 합계</th></tr></thead><tbody>
+    ${people.map(s=>`<tr${s.active?"":' class="ret"'}><td class="nm"><b>${esc(s.name)}</b>${s.active?"":' <span class="pill off">퇴사</span>'}</td>${M.map(m=>`<td class="${y===curY&&m===curM?"cur":""}">${cell(C[s.id]?.[m])}</td>`).join("")}<td class="tot">${cell(sumO(M.map(m=>C[s.id]?.[m])))}</td></tr>`).join("")||`<tr><td colspan="14" class="meta">${esc(dept)} 직원이 없습니다.</td></tr>`}
+    <tr class="sumrow"><td class="nm">합계</td>${M.map(m=>`<td class="${y===curY&&m===curM?"cur":""}">${cell(sumO(people.map(s=>C[s.id]?.[m])))}</td>`).join("")}<td class="tot">${cell(sumO(people.flatMap(s=>M.map(m=>C[s.id]?.[m]))))}</td></tr></tbody></table></div>
+    <p class="meta" style="margin-top:6px">근무스케줄을 고치면 여기 숫자도 바로 바뀝니다 · 이번 달은 파란 칸</p>`;
+  $("dyp").onclick=()=>{ st.dy--; fillDutyCount(box,dept,st); }; $("dyn").onclick=()=>{ st.dy++; fillDutyCount(box,dept,st); };
+}
 async function renderRegisters(opts={}){
   const main=$("main"); main.innerHTML=`<div class="wrap"><p class="meta">불러오는 중…</p></div>`;
   const fixed=opts.dept||null; const key=opts.key||(fixed?"regInfo":"regV");
@@ -3689,6 +3711,7 @@ async function renderRegisters(opts={}){
   const tcol=(cur?.columns||[]).find(c=>c.tabs&&Array.isArray(c.opts)&&c.opts.length); st.tabs ||= {}; const tv=tcol?(st.tabs[cur.id]??tcol.opts[0]):null;
   const tabOf=r=>String(r.data?.[tcol.key]||"").trim()||tcol.opts[0]; const tabCnt=tcol?Object.fromEntries(tcol.opts.map(o=>[o,rows.filter(r=>tabOf(r)===o).length])):{};
   const shownAll=(q?rows.filter(r=>Object.values(r.data||{}).join(" ").toLowerCase().includes(q)):rows).filter(r=>!tcol||tv==="전체"||tabOf(r)===tv); const shown=shownAll.slice(0,st.limit);
+  const DUTYB=!opts.filter&&(DUTY_REG_BR[S.branch]||[]).includes(st.dept); if(!DUTYB) st.duty=false;
   const ed=cur&&canRegWrite(cur.dept); const edDef=ed&&S.me.level<=3; const canMv=ed&&!cur.date_col&&REG_MOVE_BR.includes(S.branch); if(ed) regShareQ(cur);
   let hidRegs=[]; if(S.me.level<=3&&canRegWrite(st.dept)){ const {data:hr}=await sb.from("registers").select("id,name").eq("branch_id",S.branch).eq("dept",st.dept).eq("active",false).order("sort"); hidRegs=hr||[]; }
   const regSum=()=>{ const g=cols.find(c=>c.group); if(!g) return ""; const sc=cols.filter(c=>c.sum); const by={};
@@ -3705,9 +3728,9 @@ async function renderRegisters(opts={}){
         ${cur?`<button class="btn ghost sm" id="rcsv">CSV 받기</button>`:""}${ed?`<button class="btn sm" id="radd">+ 행 추가</button>`:""}${ed&&cur&&(cur.columns||[]).some(c=>c.sticky)?`<button class="btn sm" id="rdcol" title="오른쪽 끝에 날짜 열을 하나 붙입니다">+ 날짜 추가</button>`:""}</div></div>
     ${opts.top||""}${fixed?"":`<div class="chips">${REG_DEPTS.filter(toolOk).map(d=>`<button class="fchip" data-rd="${d}" aria-pressed="${st.dept===d}">${d}${counts[d]?` <small>${counts[d]}</small>`:""}</button>`).join("")}</div>`}
     <div class="doc-shell${hideL?" nolist":""}">
-      <aside class="panel doc-list" ${hideL?"hidden":""}>${regs.map(r=>`<button class="doc-item" data-rg="${r.id}" aria-current="${cur&&r.id===cur.id}"><b>${esc(shortN(r.name))}</b></button>`).join("")||`<p class="meta">목록이 없습니다.</p>`}
+      <aside class="panel doc-list" ${hideL?"hidden":""}>${DUTYB?`<button class="doc-item" id="rgduty" aria-current="${!!st.duty}"><b>📊 듀티 개수 (자동)</b></button>`:""}${regs.map(r=>`<button class="doc-item" data-rg="${r.id}" aria-current="${!st.duty&&cur&&r.id===cur.id}"><b>${esc(shortN(r.name))}</b></button>`).join("")||(DUTYB?"":`<p class="meta">목록이 없습니다.</p>`)}
         ${(S.me.level<=3&&canRegWrite(st.dept))?`<button class="btn ghost block" id="rnew" style="margin-top:10px">+ 새 목록</button>${hidRegs.length?`<details style="margin-top:10px"><summary class="meta">숨긴 목록 ${hidRegs.length}개</summary>${hidRegs.map(r=>`<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="flex:1;font-size:13px">${esc(r.name)}</span><button class="btn ghost sm" data-rrs="${r.id}">되살리기</button></div>`).join("")}</details>`:""}`:""}</aside>
-      <section class="panel" style="min-width:0">${cur?`
+      <section class="panel" style="min-width:0" id="regsec">${st.duty&&DUTYB?`<div id="dutybox"><p class="meta">불러오는 중…</p></div>`:cur?`
         <div style="display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:16px">${esc(shortN(cur.name))}</h3>
           ${edDef?`<div style="display:flex;gap:6px"><button class="btn ghost sm" id="rcol">열 편집</button><button class="btn ghost sm" id="rntc">📌 공지${cur.notice?" 고치기":" 넣기"}</button><button class="btn ghost sm" id="rdel" style="color:var(--bad)">목록 숨기기</button></div>`:""}</div>
         ${cur.notice?`<div class="regntc" role="note">📌 ${esc(cur.notice).replace(/\n/g,"<br>")}</div>`:""}
@@ -3723,7 +3746,8 @@ async function renderRegisters(opts={}){
     </div></div>`;
   if(opts.bind) opts.bind();
   document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{ st.dept=b.dataset.rd; st.id=null; st.q=""; st.month=null; renderRegisters(opts); });
-  document.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>{ st.id=+b.dataset.rg; st.kit=null; st.q=""; st.limit=300; st.month=null; renderRegisters(opts); });
+  if($("rgduty")) $("rgduty").onclick=()=>{ st.duty=true; renderRegisters(opts); }; if(st.duty&&DUTYB&&$("dutybox")) fillDutyCount($("dutybox"),st.dept,st);
+  document.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>{ st.duty=false; st.id=+b.dataset.rg; st.kit=null; st.q=""; st.limit=300; st.month=null; renderRegisters(opts); });
   bindSearch("rq",v=>{ st.q=v; return renderRegisters(opts); });
   document.querySelectorAll("[data-rtab]").forEach(b=>b.onclick=()=>{ st.tabs[cur.id]=b.dataset.rtab; st.limit=300; renderRegisters(opts); });
   document.querySelectorAll("[data-rmo]").forEach(b=>b.onclick=()=>{ st.month=b.dataset.rmo; st.day=null; st.limit=300; renderRegisters(opts); });
