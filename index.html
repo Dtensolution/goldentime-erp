@@ -668,6 +668,7 @@ table.cmtab th.sub{font-size:11px;font-weight:500;color:var(--muted);padding:2px
 .md.preview .mdfz{position:sticky;z-index:2;background:var(--surface)}.md.preview th.mdfz{z-index:3;background:var(--sunk)}
 .draftbar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;background:#fff7e0;border:1px solid #f0c75e;border-radius:10px;padding:10px 14px;margin-bottom:10px}.draftbar span{color:#8a6100;font-size:13px}
 th.rdh{background:#e3eefc!important;color:#1a4f9c} th.rsh{background:#fdebe1!important;color:#a2440f} td.rd{color:#1a4f9c;font-weight:700} td.rs{color:#a2440f;font-weight:700}
+.dmbox{margin-top:12px}.dmhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dmhead h3{font-size:17px;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -1139,6 +1140,18 @@ async function fillCarmEmg(boxId,start,end,bm,md,note){
   if(eT) mkChart(boxId+"e",{data:{labels:L,datasets:[...emgDocs.map((n,i)=>({label:n,data:keys.map(k=>perEmg[n][k]||0),backgroundColor:DOC_COLORS[i%DOC_COLORS.length],stack:"s",order:2})),
     {type:"line",label:"신환",data:keys.map(k=>emgNew[k]||0),borderColor:warn,backgroundColor:warn,tension:0,pointRadius:2,order:1}]},options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{precision:0}}}}});
 }
+/* 12/2 운정점: 월별 보기에서 달을 고르면 그 달 숫자만 따로 박스 */
+const DASH_MBOX_BR=["gt-os"];
+function dashMonthBox(mode,B){ if(mode!=="month"||!DASH_MBOX_BR.includes(S.branch)||!B.length) return "";
+  const keys=B.map(b=>b.key); if(!keys.includes(S.dashM)) S.dashM=keys[keys.length-1]; const i=keys.indexOf(S.dashM), b=B[i], p=B[i-1], a=b.a;
+  const chg=(f)=>{ if(!p) return ""; const x0=f(p.a), x1=f(a); if(!x0) return ""; const x=(x1-x0)/x0; return ` · 전월 대비 <span class="${x>=0?"up":"down"}">${x>=0?"▲":"▼"}${Math.abs(x*100).toFixed(1)}%</span>`; };
+  const K=[{k:"총진료비",v:won(a.total),u:"원",d:`마감 ${a.days}일 · 하루 평균 ${won(Math.round(a.days?a.total/a.days:0))}원`+chg(x=>x.total),lead:true},
+    {k:"비급여 비중",v:(a.npRate*100).toFixed(1)+"%",u:"",d:`비급여 ${won(a.nonpay)}원`},
+    {k:"건당진료비",v:won(Math.round(a.perVisit)),u:"원",d:`외래 건당 ${won(Math.round(a.outPerVisit))}원`},
+    {k:"총 진료 인원",v:won(a.visits),u:"명",d:`신환 ${won(a.newP)} · 재진 ${won(a.reP)}`+chg(x=>x.visits)},
+    {k:"예약 이행률",v:(a.keep*100).toFixed(1)+"%",u:"",d:`실 예약 ${won(a.real)} · 방문 ${won(a.visit)}`}];
+  return `<section class="panel dmbox"><div class="dmhead"><h3 style="margin:0">${b.key.slice(0,4)}년 ${+b.key.slice(5)}월</h3><div class="chips">${B.map(x=>`<button class="fchip" data-dm="${x.key}" aria-pressed="${x.key===S.dashM}">${+x.key.slice(5)}월</button>`).join("")}</div></div>
+    <div class="kpis" style="margin:8px 0 0">${K.map(x=>`<div class="kpi ${x.lead?"lead":""}"><span class="k">${x.k}</span><span class="v num">${x.v}<small>${x.u}</small></span><span class="d">${x.d}</span></div>`).join("")}</div></section>`; }
 async function renderDash(){
   killCharts();
   const main=$("main"); main.innerHTML=`<div class="wrap"><p class="meta">불러오는 중…</p></div>`; await loadPtPrice().catch(()=>({}));
@@ -1192,7 +1205,7 @@ async function renderDash(){
     <tr class="cur"><td>합계</td>${rowCells(T,ceTd(CE&&CE.tot))}</tr>
     ${B.slice().reverse().map(b=>`<tr><td>${bm==="day"?`<button class="linkbtn" data-one="${b.key}">${b.label}</button>`:b.label}${bm==="day"?"":` <span class="meta">${b.a.days}일</span>`}</td>${rowCells(b.a,ceTd(CE&&CE.by[b.key]))}</tr>`).join("")}</tbody></table>`;
   main.innerHTML=`<div class="wrap">${head}
-    <section class="kpis">${kpis.map(x=>`<div class="kpi ${x.lead?"lead":""}"><span class="k">${x.k}</span><span class="v num">${x.v}<small>${x.u}</small></span><span class="d">${x.d}</span></div>`).join("")}</section>
+    <section class="kpis">${kpis.map(x=>`<div class="kpi ${x.lead?"lead":""}"><span class="k">${x.k}</span><span class="v num">${x.v}<small>${x.u}</small></span><span class="d">${x.d}</span></div>`).join("")}</section>${dashMonthBox(mode,B)}
     ${mode==="week"?(()=>{ const W=weekTrend(B); if(!W.focus) return ""; const fk=W.focus.key; const t=`${W.focus.label}(월~일) 주간 매출 추세${W.vsAvg!=null?` <span>직전 4주 평균 대비 ${updown(W.vsAvg)} ${W.vsAvg>=0?"상승":"하락"}</span>`:""}`; window.__wk=W; return trendPanel("trw",t,W,"week"); })():""}
     <section class="panel"><h3>총진료비 <span>외래 + 입원, 원 · 선은 비급여 비중</span></h3><div class="cbox tall"><canvas id="c1" role="img" aria-label="총진료비 그래프"></canvas></div></section>
     <div class="grid2">
@@ -1287,7 +1300,7 @@ const perOn=()=>TBL_PER_BR.includes(S.branch);
 function tblHead1(){ return perOn()?`<th>총진료비</th><th title="총진료비 ÷ 총진료 인원">전체건당</th><th>비급여</th><th>비중</th><th>외래</th><th title="외래 진료비 ÷ 총진료 인원">외래건당</th><th>입원</th><th>수술</th>`:`<th>총진료비</th><th>비급여</th><th>비중</th><th>외래</th><th>입원</th><th>수술</th>`; }
 function tblHead2(){ return `<th>총진료</th><th>신환</th><th>재진</th>${perOn()?"":"<th>건당</th>"}`; }
 function rowCells(a,ext=""){ const P=perOn(); return `<td class="num">${won(a.total)}</td>${P?`<td class="num">${won(Math.round(a.perVisit))}</td>`:""}<td class="num">${won(a.nonpay)}</td><td class="num">${(a.npRate*100).toFixed(1)}%</td><td class="num">${won(a.out)}</td>${P?`<td class="num">${won(Math.round(a.outPerVisit||0))}</td>`:""}<td class="num">${won(a.inpat)}</td><td class="num">${won(a.surg)}</td>${ext}<td class="num">${won(a.visits)}</td><td class="num">${won(a.newP)}</td><td class="num">${won(a.reP)}</td>${P?"":`<td class="num">${won(Math.round(a.perVisit))}</td>`}${ptAmtTd(a)}<td class="num">${won(a.real)}</td><td class="num">${won(a.visit)}</td><td class="num">${a.real?(a.keep*100).toFixed(1)+"%":"–"}</td>`; }
-function bindDash(){ fillHandover(); fillGoalsAlerts();
+function bindDash(){ fillHandover(); fillGoalsAlerts(); document.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>{ S.dashM=b.dataset.dm; const y=scrollY; renderDash().then(()=>scrollTo(0,y)); });
   document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ S.mode=b.dataset.mode; renderDash(); });
   document.querySelectorAll("[data-one]").forEach(b=>b.onclick=()=>{ S.oneDate=b.dataset.one; S.mode="one"; renderDash(); window.scrollTo(0,0); });
   if($("drf")){ const rr=()=>{ if($("drf").value&&$("drt").value){ S.rFrom=$("drf").value; S.rTo=$("drt").value; renderDash(); } }; $("drf").onchange=rr; $("drt").onchange=rr; }
