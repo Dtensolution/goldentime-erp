@@ -823,6 +823,7 @@ const LEAVE_SORT_BR = ["gt-os","gt-cs"]; // 연차관리 목록 자동 정렬 (�
 const LEAVE_DEPT_ORD = ["의료진","간호","수술","병동","원무","물리치료","영상의학","임상병리"]; // 연차관리 직원 목록 부서 순서 // 지점 사이트별 추가 기능 (바로튼튼은 build에서 켬)
 const CARM_NORED = []; // C-arm 카운트에 REDUCTION 칸을 쓰지 않는 지점
 const CARM_ENTRY = ["gt-cs"]; const CARM_KEYS = ["스파인 C-arm","관절 C-arm"]; // 마감일지에 C-arm 칸을 쓰는 지점 (철산)
+const MTX_NOTIME = ["gt-cs"];
 const MTX_SLOT = ["gt-os","gt-cs"]; // 수기치료 시간표를 쓰는 지점 (운정·철산)
 const RESV_ITEMS = ["주사","진료·경과","도수","충격파"];
 const WHY = ["갑작스러운 일정","연락 안 됨","개인 사정·기타"];
@@ -5760,12 +5761,12 @@ async function renderManual(){
   const T={}; (tr?.data||[]).forEach(x=>T[`${x.seq}|${x.therapist}`]=x);
   const sw=new Date(st.sdate+"T00:00:00Z").getUTCDay(); const sat=sw===6;
   const slots=[]; { const to=sat?14*60+40:18*60+40; for(let m=9*60;m<to;m+=10){ if(!sat&&m>=13*60&&m<14*60) continue; slots.push(m); } (tr?.data||[]).forEach(x=>{ if(!slots.includes(x.seq)) slots.push(x.seq); }); slots.sort((a,b)=>a-b); }
-  const sheetCnt=n=>slots.filter(m=>T[`${m}|${n}`]).length;
+  const sheetCnt=n=>slots.filter(m=>T[`${m}|${n}`]).length; const NT=MTX_NOTIME.includes(S.branch);   /* 시간 칸 없이 (철산점 12/2) */
   const sheetHtml=!SLOT?"":`<section class="panel" style="padding:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">시간표 <span>칸에 차트번호·환자이름을 적으면 아래 개수가 세어져 수기치료표에 자동으로 들어갑니다${ed?" · 치료사 이름을 끌어서 순서를 바꿀 수 있습니다":""}</span></h3>
       ${st.mode==="day"?"":`<div class="monthnav"><button class="btn ghost sm" id="sdp" aria-label="전날">◀</button><input type="date" id="sdd" value="${st.sdate}" style="height:30px"><button class="btn ghost sm" id="sdn" aria-label="다음날">▶</button></div>`}<b>${+st.sdate.slice(5,7)}/${+st.sdate.slice(8)} (${WDK[sw]})</b></div>
-    <div class="tbl-box" style="max-height:70vh"><table class="cmtab mxsheet"><thead><tr><th class="cmd">시간</th>${cols.map(c=>`<th ${ed?`draggable="true" data-mxcol="${c.id}" title="끌어서 순서 바꾸기"`:""}>${ed?"⠿ ":""}${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
-      ${slots.map(m=>`<tr${m%30===0?' class="hh"':""}><td class="cmd">${m%30===0?hhmm(m):""}</td>${cols.map(c=>{ const x=T[`${m}|${c.name}`]; return `<td class="cm sl">${ed?`<input data-sl="${m}|${esc(c.name)}" value="${esc(x?.entry||"")}" placeholder=" " autocomplete="off" aria-label="${hhmm(m)} ${esc(c.name)}"><span class="slg" draggable="true" title="끌어서 다른 칸으로 옮기기">⠿</span>`:`<span>${esc(x?.entry||"")}</span>`}</td>`; }).join("")}</tr>`).join("")}
-      <tr class="sumrow"><td class="cmd">합계</td>${cols.map(c=>`<td class="num" data-slsum="${esc(c.name)}">${sheetCnt(c.name)}</td>`).join("")}</tr></tbody></table></div></section>`;
+    <div class="tbl-box" style="max-height:70vh"><table class="cmtab mxsheet"><thead><tr>${NT?"":`<th class="cmd">시간</th>`}${cols.map(c=>`<th ${ed?`draggable="true" data-mxcol="${c.id}" title="끌어서 순서 바꾸기"`:""}>${ed?"⠿ ":""}${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
+      ${slots.map(m=>`<tr${m%30===0?' class="hh"':""}>${NT?"":`<td class="cmd">${m%30===0?hhmm(m):""}</td>`}${cols.map(c=>{ const x=T[`${m}|${c.name}`]; return `<td class="cm sl">${ed?`<input data-sl="${m}|${esc(c.name)}" value="${esc(x?.entry||"")}" placeholder=" " autocomplete="off" aria-label="${hhmm(m)} ${esc(c.name)}"><span class="slg" draggable="true" title="끌어서 다른 칸으로 옮기기">⠿</span>`:`<span>${esc(x?.entry||"")}</span>`}</td>`; }).join("")}</tr>`).join("")}
+      <tr class="sumrow">${NT?"":`<td class="cmd">합계</td>`}${cols.map(c=>`<td class="num" data-slsum="${esc(c.name)}">${sheetCnt(c.name)}</td>`).join("")}</tr></tbody></table></div></section>`;
   const ttl=YR?`${st.year}년`:st.mode==="month"?`${R.y}년 ${R.m}월`:st.mode==="day"?`${st.date.replace(/-/g,". ")} (${WDK[new Date(st.date+"T00:00:00Z").getUTCDay()]})`:`${R.start.replace(/-/g,".")} ~ ${R.end.replace(/-/g,".")} (${days.length}일)`;
   main.innerHTML=`<div class="wrap carm">
     <div class="page-h"><div><h2>수기치료 카운트</h2><div class="meta">${ttl} · 물리치료사별 ${YR?"월별 합계 (연 보기는 합계만 · 고치려면 일·주·월로)":"하루 건수 · 칸에 숫자를 적으면 바로 저장 · 토요일 파랑, 일요일·공휴일 빨강"}</div></div>
