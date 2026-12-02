@@ -2908,13 +2908,20 @@ async function renderDocs(){
         ${list.map(d=>`<button class="doc-item" data-doc="${d.id}" aria-current="${cur&&d.id===cur.id}">${d.pinned?'<span class="pin">고정</span>':""}${d.notice?`<span class="pin" style="background:${readSet.has(d.id)?"var(--sunk)":"color-mix(in srgb,var(--bad) 14%,transparent)"};color:${readSet.has(d.id)?"var(--muted)":"var(--bad)"}">${readSet.has(d.id)?"필독 · 확인함":"필독"}</span>`:""}<b>${esc(d.title)}</b><small>${q?esc(d.dept)+" · ":""}${d.dept==="회의록"&&mtKey(d.title)?esc(mtSub(d.title)):esc(new Date(d.updated_at).toLocaleDateString("ko-KR"))+" "+esc(nm(d.updated_by))}</small></button>`).join("")||`<p class="meta">아직 글이 없습니다.</p>`}
       </aside>
       <article class="panel doc-view" id="dv">${cur?`<div class="page-h" style="margin-bottom:10px"><div><h3 style="margin:0;font-size:18px">${esc(cur.title)}</h3><div class="meta">${esc(cur.dept)} · 마지막 수정 ${esc(new Date(cur.updated_at).toLocaleString("ko-KR"))} ${esc(nm(cur.updated_by))}</div></div>
-        <div style="display:flex;gap:8px">${isMt(cur)?`<button class="btn ghost sm" id="mtprint">🖨 인쇄</button>`:""}${canEditCur(cur)?`<button class="btn ghost sm" id="dhist">이전 기록</button><button class="btn sm" id="dedit">수정</button>`:""}</div></div>
+        <div style="display:flex;gap:8px">${isMt(cur)?`<button class="btn ghost sm" id="mtprint">🖨 인쇄</button>`:DOC_PRINT_BR.includes(S.branch)?`<button class="btn ghost sm" id="dprint" title="지금 보이는 내용(고른 탭·달)을 인쇄합니다">🖨 인쇄</button>`:""}${canEditCur(cur)?`<button class="btn ghost sm" id="dhist">이전 기록</button><button class="btn sm" id="dedit">수정</button>`:""}</div></div>
         ${cur.notice?noticeBar(cur,readSet.has(cur.id)):""}${isMt(cur)?`<div id="mdv">${mtView(cur.body)}</div>`:`${canEditCur(cur)?`<p class="meta" style="margin:0 0 6px">✏️ 표 칸이나 글 줄을 누르면 바로 고칩니다 · Enter 저장 · Tab 옆 칸 · Esc 취소 <b id="mdst" style="margin-left:6px"></b></p>`:""}<div class="md${canEditCur(cur)?" mded":""}" id="mdv">${mdRender(cur.body,{edit:canEditCur(cur)})}</div>`}`:`<div class="empty">왼쪽에서 글을 고르거나 새 글을 쓰세요.</div>`}</article>
     </div></div>`;
   document.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{ st.dept=b.dataset.dd; st.q=""; st.id=null; renderDocs(); });
   if(cur&&cur.notice) bindNoticeBar(cur,()=>renderDocs());
   window.__mtCur=cur&&isMt(cur)?cur:null;
   if(cur&&isMt(cur)){ bindMtView($("mdv")); mtAutoSync($("mdv"),cur); if($("mtprint")) $("mtprint").onclick=()=>mtPrint(cur); }
+  if($("dprint")) $("dprint").onclick=()=>{ const src=$("mdv"); if(!src) return; const tab=document.querySelector("#dv [data-mtab][aria-pressed=true]")?.textContent?.trim()||"";
+    /* 지금 화면에 보이는 것만 (고른 탭·달), 고정 칸 위치값은 빼고 */
+    const c=src.cloneNode(true); const sv=[...src.querySelectorAll("*")], cv=[...c.querySelectorAll("*")];
+    sv.forEach((el,i)=>{ const x=cv[i]; if(!x) return; if(el.hidden||getComputedStyle(el).display==="none") x.setAttribute("data-prx",""); else if(x.classList.contains("mdfz")){ x.classList.remove("mdfz","mdfz-last"); x.style.left=""; } });
+    c.querySelectorAll("[data-prx],button,select,input,.chips,.mdbrush").forEach(x=>x.remove());
+    const wide=Math.max(0,...[...c.querySelectorAll("table")].map(t=>t.rows[0]?.cells.length||0))>8;
+    printFit(`<div class="prh"><h2>${esc(cur.title)}</h2><span>${esc(cur.dept)}${tab&&tab!=="전체"?" · "+esc(tab):""} · 인쇄 ${esc(kstToday())}</span></div>`+c.innerHTML,wide,""); setTimeout(()=>window.print(),50); };
   if(cur&&canEditCur(cur)&&!isMt(cur)) bindMdEdit($("mdv"),cur,()=>renderDocs());
   const tabEd=cur&&canEditCur(cur); let curTab="__all";
   if(cur) bindMdMonths($("mdv"),cur.id); if(cur) bindMdTabs($("mdv"),cur.id,{ onChange:t=>{ curTab=t; if($("dedit")) $("dedit").textContent=t==="__all"?"수정":`'${t}' 탭 수정`; },
@@ -3233,7 +3240,8 @@ const SHEET_BOOKS = { "gt-os": { "수술": [
   {id:"landkit", name:"랜딩 기구 세트", mode:"set", setPhoto:true, sets:["clavicle set","maleolar set","radius set","hand set","ccs 4.0 set","mini cable","head less set"], tables:[
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]} ] } };
 const REG_MOVE_BR=["gt-os"];
-const REG_SAVE_BR=["gt-os"];   /* 보안 목록은 칸을 고쳐도 [저장]을 눌러야 저장 (운정점 12/2) */   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
+const REG_SAVE_BR=["gt-os"];
+const DOC_PRINT_BR=["gt-os"];   /* 업무게시판 글 인쇄 버튼 (운정점 12/2) */   /* 보안 목록은 칸을 고쳐도 [저장]을 눌러야 저장 (운정점 12/2) */   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
 const KIT_REGS={"수술 기구":"kit","랜딩 기구":"landkit"};   /* 업무 기록부 목록 이름 → 세트 장부 (11/26 운정점: 랜딩 기구도 세트별로) */
 const sheetBooksOf=dept=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).filter(b=>b.mode!=="set");
 const sheetBook=(dept,id)=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).find(b=>b.id===id);
