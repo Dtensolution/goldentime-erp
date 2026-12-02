@@ -1142,7 +1142,7 @@ async function fillCarmEmg(boxId,start,end,bm,md,note){
 }
 /* 12/2 운정점: 월별·주별·일별 보기에서 하나를 고르면 그 기간 숫자만 따로 박스
    월별 = 달 버튼 · 주별·일별 = ◀ 목록 ▶ (버튼이 너무 많아지지 않게) + 그래프 막대를 눌러도 고름 */
-const DASH_MBOX_BR=["gt-os"];
+const DASH_MBOX_BR=["gt-os","gt-cs"];
 function dashMonthBox(mode,B){ if(!["month","week","day"].includes(mode)||!DASH_MBOX_BR.includes(S.branch)||!B.length) return "";
   const PK=S.dashPick ||= {}; const keys=B.map(b=>b.key); S._dashKeys=keys; if(!keys.includes(PK[mode])) PK[mode]=keys[keys.length-1];
   const i=keys.indexOf(PK[mode]), b=B[i], p=B[i-1], a=b.a; const unit={month:"전월",week:"전주",day:"전일"}[mode];
