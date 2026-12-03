@@ -4053,7 +4053,8 @@ const INC_ITEMS=[
   {k:"shock",part:"물치", label:"충격파인센", src:"도수·충격파 스케줄 '완료' 중 충격파 (서비스충격파 제외) · 치료사별"},
   {k:"mtx",  part:"물치", label:"수기+인솔인센", src:"수기치료 카운트 + 스케줄 '완료' 중 인솔·제작"},
   {k:"op",   part:"수술", label:"수술인센", src:"수술 업무기록부 '수술 일정' 그 달 전체 건수 (수술팀 각자)"},
-  {k:"iv_w", part:"병동", label:"IV인센", src:"병동 업무기록부 '병동IV내역' 직원명별 줄 수"}];
+  {k:"iv_w", part:"병동", label:"IV인센", src:"병동 업무기록부 '병동IV내역' 직원명별 줄 수"},
+  {k:"resv", part:"원무", label:"예약인센", src:"마감일지 '실제 방문 수' 그 달 합계 (원무팀 각자)"}];
 async function incAuto(ym){
   const R=monthRange(ym), A={}; INC_ITEMS.forEach(i=>A[i.k]={});
   const put=(k,name,n,role)=>{ name=String(name||"").trim(); if(!name||!n) return; const o=A[k][name] ||= {cnt:0,role}; o.cnt+=n; if(role) o.role=role; };
@@ -4062,28 +4063,30 @@ async function incAuto(ym){
   const rid=(d,n)=>(regs||[]).find(r=>r.dept===d&&r.name===n)?.id;
   const RG={iv_n:rid("간호","IV 내역"),fluid:rid("간호","수액 판매 내역"),iv_w:rid("병동","병동IV내역"),op:rid("수술","수술 일정")};
   const ids=Object.values(RG).filter(Boolean);
-  const [rr,ap,ca,mx,sf]=await Promise.all([
+  const [rr,ap,ca,mx,sf,dc]=await Promise.all([
     ids.length?allRows(()=>sb.from("register_rows").select("register_id,data").in("register_id",ids).gte("row_date",R.start).lte("row_date",R.end)):{data:[]},
     allRows(()=>sb.from("appointments").select("kind,item,staff,needle_doctor,doctor,status").eq("branch_id",S.branch).gte("appt_date",R.start).lte("appt_date",R.end)),
     allRows(()=>sb.from("carm_counts").select("kind,name,cnt").eq("branch_id",S.branch).gte("cdate",R.start).lte("cdate",R.end)),
     allRows(()=>sb.from("mtx_counts").select("name,cnt").eq("branch_id",S.branch).gte("cdate",R.start).lte("cdate",R.end)),
-    sb.from("staff").select("name,dept").eq("branch_id",S.branch).eq("active",true).eq("dept","수술")]);
-  const errs=[rr,ap,ca,mx,sf].filter(x=>x.error).map(x=>errMsg(x.error));
+    sb.from("staff").select("name,dept").eq("branch_id",S.branch).eq("active",true).in("dept",["수술","원무"]),
+    sb.from("daily_close").select("resv").eq("branch_id",S.branch).gte("close_date",R.start).lte("close_date",R.end)]);
+  const errs=[rr,ap,ca,mx,sf,dc].filter(x=>x.error).map(x=>errMsg(x.error));
   let opN=0; (rr.data||[]).forEach(r=>{ if(r.register_id===RG.op){ opN++; return; } const k=Object.keys(RG).find(k=>RG[k]===r.register_id); if(k) put(k,r.data?.c1,1,"선생님"); });
-  (sf.data||[]).forEach(s=>put("op",s.name,opN,"선생님"));
+  const visitN=(dc.data||[]).reduce((t,r)=>t+(+r.resv?.visit||0),0);
+  (sf.data||[]).forEach(s=>{ if(s.dept==="수술") put("op",s.name,opN,"선생님"); else put("resv",s.name,visitN,"선생님"); });
   (ca.data||[]).forEach(c=>{ if(c.kind==="tech") put("carm",c.name,c.cnt,"선생님"); else if(c.kind==="doc") put("carm",doc(c.name),c.cnt,"원장"); });
   (ap.data||[]).forEach(a=>{ const it=a.item||"";
     if(a.kind==="emg"){ if(/취소|노쇼/.test(a.status||"")) return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.needle_doctor||a.doctor),1,"원장"); return; }
     if(a.kind!=="pt"||a.status!=="완료") return;
     if(isDosu(it)) put("dosu",a.staff,1,"선생님"); else if(isShock(it)) put("shock",a.staff,1,"선생님"); else if(/인솔|제작/.test(it)) put("mtx",a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
-  return {A,opN,errs};
+  return {A,opN,visitN,errs};
 }
 async function renderIncentive(){
   const main=$("main"); if(S.me.level>2){ main.innerHTML=`<div class="wrap"><div class="empty">1·2등급만 볼 수 있습니다.</div></div>`; return; }
   main.innerHTML=`<div class="wrap"><p class="meta">ERP 기록에서 건수를 세는 중…</p></div>`;
   const st=S.incV ||= {ym:kstToday().slice(0,7)}; const ym=st.ym;
-  const [{A,opN,errs},sv,prev]=await Promise.all([incAuto(ym),
+  const [{A,opN,visitN,errs},sv,prev]=await Promise.all([incAuto(ym),
     sb.from("incentive_months").select("data,updated_at").eq("branch_id",S.branch).eq("ym",ym).maybeSingle(),
     sb.from("incentive_months").select("ym,data").eq("branch_id",S.branch).lt("ym",ym).order("ym",{ascending:false}).limit(1)]);
   if(sv.error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(sv.error))}<br><span class="meta">인센티브 표를 읽지 못했습니다.</span></div></div>`; return; }
@@ -4107,7 +4110,7 @@ async function renderIncentive(){
     $("isum").innerHTML=sumHtml(); const b=$("isave"); if(b&&dirty){ b.classList.add("incdirty"); b.textContent="💾 저장 (고친 것 있음)"; } };
   const draw=()=>{ const y=window.scrollY;
     const secs=INC_ITEMS.map(it=>{ const L=rowsOf(it.k); const sub=L.reduce((s,r)=>s+r.amt,0);
-      return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}${it.k==="op"?` · 이번 달 ${opN}건`:""}</span></h3>
+      return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}${it.k==="op"?` · 이번 달 ${opN}건`:it.k==="resv"?` · 이번 달 실방문 ${won(visitN)}건`:""}</span></h3>
         <div class="incbar"><label>인센 (일괄) <input class="num" data-irate="${it.k}" value="${D.rate[it.k]??""}" inputmode="decimal" placeholder="0" style="width:90px"></label>
           <button class="btn ghost sm" data-iall="${it.k}" title="이 항목의 사람별 인센을 모두 일괄 값으로 바꿉니다">모두 일괄 값으로</button>
           <form data-iadd="${it.k}" class="incadd"><input placeholder="이름 추가" style="width:110px"><select><option>선생님</option><option>원장</option></select><button class="btn ghost sm">+ 추가</button></form>
