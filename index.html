@@ -4048,7 +4048,7 @@ const INC_ITEMS=[
   {k:"iv_n", part:"간호", label:"IV인센", src:"간호 업무기록부 'IV 내역' 직원명별 줄 수"},
   {k:"fluid",part:"간호", label:"수액인센", src:"간호 업무기록부 '수액 판매 내역' 직원명별 줄 수"},
   {k:"carm", part:"영상", label:"C-arm인센", src:"C-arm 카운트 (방사선사 · 원장, 감소분 제외)"},
-  {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼 제외) · 검사자 선생님 + 니들링 원장"},
+  {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼·변경 제외) · 검사자 선생님 + 처방 원장"},
   {k:"dosu", part:"물치", label:"도수인센", src:"도수·충격파 스케줄 '완료' 중 도수 (도수상담 제외) · 치료사별"},
   {k:"shock",part:"물치", label:"충격파인센", src:"도수·충격파 스케줄 '완료' 중 충격파 (서비스충격파 제외) · 치료사별"},
   {k:"mtx",  part:"물치", label:"수기+인솔인센", src:"수기치료 카운트 + 스케줄 '완료' 중 인솔·제작"},
@@ -4076,7 +4076,7 @@ async function incAuto(ym){
   (sf.data||[]).forEach(s=>{ if(s.dept==="수술") put("op",s.name,opN,"선생님"); else put("resv",s.name,visitN,"선생님"); });
   (ca.data||[]).forEach(c=>{ if(c.kind==="tech") put("carm",c.name,c.cnt,"선생님"); else if(c.kind==="doc") put("carm",doc(c.name),c.cnt,"원장"); });
   (ap.data||[]).forEach(a=>{ const it=a.item||"";
-    if(a.kind==="emg"){ if(/취소|노쇼/.test(a.status||"")) return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.needle_doctor||a.doctor),1,"원장"); return; }
+    if(a.kind==="emg"){ if(a.status!=="예약"&&a.status!=="완료") return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.doctor),1,"원장"); return; }   /* 원장 = 처방(담당 원장) 기준 (12/3), 근전도 현황 통계와 같은 기준 */
     if(a.kind!=="pt"||a.status!=="완료") return;
     if(isDosu(it)) put("dosu",a.staff,1,"선생님"); else if(isShock(it)) put("shock",a.staff,1,"선생님"); else if(/인솔|제작/.test(it)) put("mtx",a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
