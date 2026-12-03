@@ -1586,6 +1586,8 @@ async function renderEntry(){
   const {data:row, error} = await sb.from("daily_close").select("*").eq("branch_id",S.branch).eq("close_date",date).maybeSingle();
   if(error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(error))}</div></div>`; return; }
   const r=row||{}; const rv=r.resv||{}; const ri=rv.items||{};
+  /* C-arm·근전도 칸: 0을 적으면 0으로 저장·표시 (비우면 빈칸) — 철산점 12/3 */
+  const numZ=(id,label,val)=>`<div class="row"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" data-n value="${val!=null&&val!==""?won(val):""}"></div>`;
   const num=(id,label,val)=>`<div class="row"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" data-n value="${val?won(val):""}"></div>`;
   // 저장된 원장 목록 + 현재 활성 원장 합치기
   const docRows=FX.docTotal?[{doctor_id:null,name:"전체"}]:[...docs.map(d=>({doctor_id:d.id,name:d.name}))]; if(!FX.docTotal) (r.doctors||[]).forEach(d=>{ if(!docRows.find(x=>x.name===d.name)) docRows.push({doctor_id:d.doctor_id,name:d.name}); });
@@ -1623,7 +1625,7 @@ async function renderEntry(){
         <div hidden>${WHY.map((w,i)=>`<input id="rw_${i}" data-n value="${rv.why?.[w]?won(rv.why[w]):""}">`).join("")}</div>
         <div class="row calc"><span>예약 이행률</span><output id="o_rate">–</output></div></div></fieldset>
       <fieldset><legend>도수 · 충격파</legend><p class="fs-note" id="ptnote">전광판의 도수·충격파 건수</p><div class="rows">${ptKeysEntry().map((k,i)=>num("pt"+i,k==="도수상담"?"도수 상담":k,r.pt?.[k])).join("")}</div></fieldset>
-      ${CARM_ENTRY.includes(S.branch)?`<fieldset><legend>C-arm · 근전도</legend><p class="fs-note" id="cxnote">그날 건수</p><div class="rows">${CARM_KEYS.map((k,i)=>num("cx"+i,k,r.extra?.carm?.[k])).join("")}${num("cxe","근전도",r.extra?.emg_cnt??r.extra?.emg)}${FX.eeg?num("cxb","뇌파",r.extra?.eeg_cnt):""}</div></fieldset>`:""}
+      ${CARM_ENTRY.includes(S.branch)?`<fieldset><legend>C-arm · 근전도</legend><p class="fs-note" id="cxnote">그날 건수</p><div class="rows">${CARM_KEYS.map((k,i)=>numZ("cx"+i,k,r.extra?.carm?.[k])).join("")}${numZ("cxe","근전도",r.extra?.emg_cnt??r.extra?.emg)}${FX.eeg?numZ("cxb","뇌파",r.extra?.eeg_cnt):""}</div></fieldset>`:""}
       ${AMPM_BR.includes(S.branch)?`<fieldset><legend>오전 중간 보고</legend><p class="fs-note">오전 진료가 끝나면 적어 주세요 · 오전·오후 보고에 자동 반영 (오후 = 하루 마감 − 오전)</p><div class="rows">${AMPM_F.map(([k,l])=>num("am_"+k,l,r.extra?.ampm?.[k])).join("")}</div></fieldset>`:""}
       <fieldset><legend>초진 내원경로 (문진표)</legend><p class="fs-note"><button type="button" class="linkbtn" id="gopaths">📊 내원경로 통계 보기</button></p><div class="rows">${PATHS.map((p,i)=>num("fp"+i,p,r.paths?.[p])).join("")}</div></fieldset>
       <fieldset><legend>특이사항 · 인수인계</legend><div class="field" style="margin:0"><label for="f_note" class="meta">다음 날 대시보드·마이페이지 맨 위에 "전날 인수인계"로 보입니다 · 시재 차이 사유 등 (환자 개인정보는 적지 마세요)</label><textarea id="f_note" rows="5">${esc(r.note||"")}</textarea></div></fieldset>
@@ -1647,7 +1649,8 @@ async function renderEntry(){
       exp_cash:v("x_cash"), exp_card:v("x_card"), exp_free:v("x_free"), inc_cash:v("i_cash"), inc_card:v("i_card"), inc_account:v("i_acct"),
       pay_free:v("f_free"), pt, resv:{...rv,items,real:v("rv_real"),visit:v("rv_visit"),why}, doctors, paths, note:$("f_note").value.trim()||null };
     o.extra={...(r.extra||{})}; if(AMPM_BR.includes(S.branch)){ const am={}; AMPM_F.forEach(([k])=>{ const el=$("am_"+k); const t=(el?.value||"").replace(/[^\d]/g,""); if(t!=="") am[k]=+t; }); if(Object.keys(am).length) o.extra.ampm=am; else delete o.extra.ampm; }
-    if(CARM_ENTRY.includes(S.branch)){ o.extra.carm=Object.fromEntries(CARM_KEYS.map((k,i)=>[k,v("cx"+i)]).filter(x=>x[1])); if(v("cxe")) o.extra.emg_cnt=v("cxe"); else { delete o.extra.emg_cnt; delete o.extra.emg; } if(FX.eeg){ if(v("cxb")) o.extra.eeg_cnt=v("cxb"); else delete o.extra.eeg_cnt; } }
+    if(CARM_ENTRY.includes(S.branch)){ const vz=id=>{ const s=($(id)?.value||"").replace(/[^\d]/g,""); return s===""?null:Number(s); };
+      o.extra.carm=Object.fromEntries(CARM_KEYS.map((k,i)=>[k,vz("cx"+i)]).filter(x=>x[1]!=null)); if(vz("cxe")!=null) o.extra.emg_cnt=vz("cxe"); else { delete o.extra.emg_cnt; delete o.extra.emg; } if(FX.eeg){ if(vz("cxb")!=null) o.extra.eeg_cnt=vz("cxb"); else delete o.extra.eeg_cnt; } }
     if($("f_cashc")){ if($("f_cashc").value.trim()) o.extra.cash_count=v("f_cashc"); else delete o.extra.cash_count; }
     return o; };
   const setAsv=(h)=>{ const x=$("asv"); if(x) x.innerHTML=h; };
