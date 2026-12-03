@@ -676,6 +676,7 @@ table.reg td.rpend,table.reg td.rpend0{background:#fff6c7!important}.rsavebar{di
 .incbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.incbar label{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600}.incadd{display:inline-flex;gap:4px;align-items:center}.incadd input,.incadd select{height:30px;padding:0 6px}
 .inch{display:inline-flex;align-items:center;gap:6px}.incp{font-style:normal;display:inline-block;padding:1px 8px;border-radius:10px;background:#eef3fa;color:var(--navy);font-size:12px;margin-right:4px}.inct input{height:28px;padding:0 6px;text-align:right}.inct input.own{background:#eaf4ff}.inct tr.incman td{background:#fff8d6}
 .incnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#isave.incdirty{background:#d93025;border-color:#d93025}
+#printarea .prwk{break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}#printarea .prwk h3{font-size:13px;margin:6px 0 4px}#printarea .prwk table{width:100%}
 </style>
 </head>
 <body>
@@ -2912,20 +2913,37 @@ async function renderDocs(){
         ${list.map(d=>`<button class="doc-item" data-doc="${d.id}" aria-current="${cur&&d.id===cur.id}">${d.pinned?'<span class="pin">고정</span>':""}${d.notice?`<span class="pin" style="background:${readSet.has(d.id)?"var(--sunk)":"color-mix(in srgb,var(--bad) 14%,transparent)"};color:${readSet.has(d.id)?"var(--muted)":"var(--bad)"}">${readSet.has(d.id)?"필독 · 확인함":"필독"}</span>`:""}<b>${esc(d.title)}</b><small>${q?esc(d.dept)+" · ":""}${d.dept==="회의록"&&mtKey(d.title)?esc(mtSub(d.title)):esc(new Date(d.updated_at).toLocaleDateString("ko-KR"))+" "+esc(nm(d.updated_by))}</small></button>`).join("")||`<p class="meta">아직 글이 없습니다.</p>`}
       </aside>
       <article class="panel doc-view" id="dv">${cur?`<div class="page-h" style="margin-bottom:10px"><div><h3 style="margin:0;font-size:18px">${esc(cur.title)}</h3><div class="meta">${esc(cur.dept)} · 마지막 수정 ${esc(new Date(cur.updated_at).toLocaleString("ko-KR"))} ${esc(nm(cur.updated_by))}</div></div>
-        <div style="display:flex;gap:8px">${isMt(cur)?`<button class="btn ghost sm" id="mtprint">🖨 인쇄</button>`:DOC_PRINT_BR.includes(S.branch)?`<button class="btn ghost sm" id="dprint" title="지금 보이는 내용(고른 탭·달)을 인쇄합니다">🖨 인쇄</button>`:""}${canEditCur(cur)?`<button class="btn ghost sm" id="dhist">이전 기록</button><button class="btn sm" id="dedit">수정</button>`:""}</div></div>
+        <div style="display:flex;gap:8px">${isMt(cur)?`<button class="btn ghost sm" id="mtprint">🖨 인쇄</button>`:DOC_PRINT_BR.includes(S.branch)?`<button class="btn ghost sm" id="dprint" title="지금 보이는 내용(고른 탭·달)을 한 장에 맞춰 인쇄합니다">🖨 인쇄</button>${cur&&/^\|.*\b\d{1,2}\/\d{1,2}\s*\|/m.test(cur.body||"")?`<button class="btn ghost sm" id="dprintw" title="날짜 표를 한 주(월~일)씩 나눠 크게 인쇄합니다">🖨 주별 인쇄</button>`:""}<button class="btn ghost sm" id="dxl" title="지금 보이는 표(고른 탭·달)를 엑셀 파일로 받습니다">📥 엑셀</button>`:""}${canEditCur(cur)?`<button class="btn ghost sm" id="dhist">이전 기록</button><button class="btn sm" id="dedit">수정</button>`:""}</div></div>
         ${cur.notice?noticeBar(cur,readSet.has(cur.id)):""}${isMt(cur)?`<div id="mdv">${mtView(cur.body)}</div>`:`${canEditCur(cur)?`<p class="meta" style="margin:0 0 6px">✏️ 표 칸이나 글 줄을 누르면 바로 고칩니다 · Enter 저장 · Tab 옆 칸 · Esc 취소 <b id="mdst" style="margin-left:6px"></b></p>`:""}<div class="md${canEditCur(cur)?" mded":""}" id="mdv">${mdRender(cur.body,{edit:canEditCur(cur)})}</div>`}`:`<div class="empty">왼쪽에서 글을 고르거나 새 글을 쓰세요.</div>`}</article>
     </div></div>`;
   document.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{ st.dept=b.dataset.dd; st.q=""; st.id=null; renderDocs(); });
   if(cur&&cur.notice) bindNoticeBar(cur,()=>renderDocs());
   window.__mtCur=cur&&isMt(cur)?cur:null;
   if(cur&&isMt(cur)){ bindMtView($("mdv")); mtAutoSync($("mdv"),cur); if($("mtprint")) $("mtprint").onclick=()=>mtPrint(cur); }
-  if($("dprint")) $("dprint").onclick=()=>{ const src=$("mdv"); if(!src) return; const tab=document.querySelector("#dv [data-mtab][aria-pressed=true]")?.textContent?.trim()||"";
-    /* 지금 화면에 보이는 것만 (고른 탭·달), 고정 칸 위치값은 빼고 */
-    const c=src.cloneNode(true); const sv=[...src.querySelectorAll("*")], cv=[...c.querySelectorAll("*")];
+  /* 업무게시판 글 인쇄·엑셀 (운정점): 지금 화면에 보이는 것만 (고른 탭·달), 고정 칸 위치값은 빼고 */
+  const docVis=()=>{ const src=$("mdv"); if(!src) return null; const c=src.cloneNode(true); const sv=[...src.querySelectorAll("*")], cv=[...c.querySelectorAll("*")];
     sv.forEach((el,i)=>{ const x=cv[i]; if(!x) return; if(el.hidden||getComputedStyle(el).display==="none") x.setAttribute("data-prx",""); else if(x.classList.contains("mdfz")){ x.classList.remove("mdfz","mdfz-last"); x.style.left=""; } });
-    c.querySelectorAll("[data-prx],button,select,input,.chips,.mdbrush").forEach(x=>x.remove());
+    c.querySelectorAll("[data-prx],button,select,input:not([type=checkbox]),.chips,.mdbrush,.mdx").forEach(x=>x.remove()); return c; };
+  const docTab=()=>{ const t=document.querySelector("#dv [data-mtab][aria-pressed=true]")?.textContent?.trim()||""; return t&&t!=="전체"?t:""; };
+  const docHead=extra=>`<div class="prh"><h2>${esc(cur.title)}</h2><span>${esc(cur.dept)}${docTab()?" · "+esc(docTab()):""}${extra?" · "+esc(extra):""} · 인쇄 ${esc(kstToday())}</span></div>`;
+  if($("dprint")) $("dprint").onclick=()=>{ const c=docVis(); if(!c) return;
     const wide=Math.max(0,...[...c.querySelectorAll("table")].map(t=>t.rows[0]?.cells.length||0))>8;
-    printFit(`<div class="prh"><h2>${esc(cur.title)}</h2><span>${esc(cur.dept)}${tab&&tab!=="전체"?" · "+esc(tab):""} · 인쇄 ${esc(kstToday())}</span></div>`+c.innerHTML,wide,""); setTimeout(()=>window.print(),50); };
+    printFit(docHead()+c.innerHTML,wide,""); setTimeout(()=>window.print(),50); };
+  /* 주별 인쇄: 날짜 표를 월~일 한 주씩 나눔 (앞쪽 구분·이름 칸은 주마다 반복) */
+  if($("dprintw")) $("dprintw").onclick=()=>{ const c=docVis(); if(!c) return; let n=0;
+    c.querySelectorAll("[data-mdates]").forEach(box=>{ const t=box.querySelector("table"); const hd=t?.rows[0]; if(!hd) return; const H=[...hd.cells]; const k=H.findIndex(x=>x.hasAttribute("data-mm")); if(k<0) return;
+      const wk=[]; H.forEach((x,i)=>{ if(i<k||!x.hasAttribute("data-mm")) return; const wd=x.querySelector(".mdwd")?.textContent; if(!wk.length||wd==="월") wk.push([]); wk[wk.length-1].push(i); });
+      const lab=i=>(H[i].firstChild?.textContent||H[i].textContent).trim();
+      box.outerHTML=wk.map(W=>{ n++; return `<div class="prwk"><h3>${esc(lab(W[0]))} ~ ${esc(lab(W[W.length-1]))}</h3><table>${[...t.rows].map(r=>`<tr>${[...r.cells].filter((_,i)=>i<k||W.includes(i)).map(x=>x.outerHTML).join("")}</tr>`).join("")}</table></div>`; }).join(""); });
+    if(!n) return toast("날짜(예: 12/1) 칸이 있는 표가 없습니다");
+    printFit(docHead("주별")+c.innerHTML,false,""); setTimeout(()=>window.print(),50); };
+  if($("dxl")) $("dxl").onclick=async()=>{ const c=docVis(); if(!c) return; const T=[...c.querySelectorAll("table")]; if(!T.length) return toast("엑셀로 받을 표가 없습니다");
+    try{ const X=await loadXLSX(); const wb=X.utils.book_new(); const used=new Set();
+      T.forEach((t,ti)=>{ let nm=""; for(let e=t.closest(".tbl-box")||t; e&&!nm; e=e.previousElementSibling) if(/^H[1-4]$/.test(e.tagName)) nm=e.textContent.trim();
+        nm=(nm||`표${ti+1}`).replace(/[\\/?*\[\]:]/g," ").slice(0,28); let q=nm, z=2; while(used.has(q)) q=nm.slice(0,25)+" "+(z++); used.add(q);
+        const aoa=[...t.rows].map(r=>[...r.cells].map(x=>{ const cb=x.querySelector("input[type=checkbox]"); if(cb) return cb.checked?"✓":""; const wd=x.querySelector(".mdwd"); return wd?`${(x.firstChild?.textContent||"").trim()} (${wd.textContent})`:x.textContent.trim(); }));
+        const ws=X.utils.aoa_to_sheet(aoa); ws["!cols"]=(aoa[0]||[]).map((_,i)=>({wch:Math.min(30,Math.max(6,...aoa.map(r=>String(r[i]??"").length*2+1)))})); X.utils.book_append_sheet(wb,ws,q); });
+      X.writeFile(wb,`${cur.title.replace(/[\\/:*?"<>|,]/g," ").trim()}${docTab()?"_"+docTab():""}_${kstToday()}.xlsx`); }catch(e){ toast(e.message||String(e)); } };
   if(cur&&canEditCur(cur)&&!isMt(cur)) bindMdEdit($("mdv"),cur,()=>renderDocs());
   const tabEd=cur&&canEditCur(cur); let curTab="__all";
   if(cur) bindMdMonths($("mdv"),cur.id); if(cur) bindMdTabs($("mdv"),cur.id,{ onChange:t=>{ curTab=t; if($("dedit")) $("dedit").textContent=t==="__all"?"수정":`'${t}' 탭 수정`; },
