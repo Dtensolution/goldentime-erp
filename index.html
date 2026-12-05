@@ -677,6 +677,9 @@ table.reg td.rpend,table.reg td.rpend0{background:#fff6c7!important}.rsavebar{di
 .inch{display:inline-flex;align-items:center;gap:6px}.incp{font-style:normal;display:inline-block;padding:1px 8px;border-radius:10px;background:#eef3fa;color:var(--navy);font-size:12px;margin-right:4px}.inct input{height:28px;padding:0 6px;text-align:right}.inct input.own{background:#eaf4ff}.inct tr.incman td{background:#fff8d6}
 .incnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#isave.incdirty{background:#d93025;border-color:#d93025}
 #printarea .prwk{break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}#printarea .prwk h3{font-size:13px;margin:6px 0 4px}#printarea .prwk table{width:100%}
+.doc-ordw{display:flex;gap:4px;align-items:stretch;cursor:grab;border-radius:10px}.doc-ordw .doc-item{flex:1;min-width:0}.doc-ordb{display:flex;flex-direction:column;justify-content:center;gap:2px}.doc-ordb button{border:1px solid var(--line);background:var(--card,#fff);border-radius:6px;font-size:10px;line-height:1;padding:3px 5px;cursor:pointer}.doc-ordb button:disabled{opacity:.3;cursor:default}
+.doc-ordw.dragging{opacity:.4}.doc-ordw.over{box-shadow:inset 0 3px 0 #2a6fdb}.doc-ordw.under{box-shadow:inset 0 -3px 0 #2a6fdb}
+.dir td.emerg{width:230px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2904,13 +2907,14 @@ async function renderDocs(){
   let cur = docs.find(d=>d.id===st.id); if(!cur || (!q && cur.dept!==st.dept)) cur=list[0]||null; st.id=cur?.id||null;
   const ed=canEditDoc(q?(cur?.dept||st.dept):st.dept)||(cur?canEditCur(cur):false);
   const counts=Object.fromEntries(DOC_DEPTS.map(d=>[d,docs.filter(x=>x.dept===d).length]));
+  const canOrd=DOC_ORDER_BR.includes(S.branch)&&!q&&st.dept!=="회의록"&&canEditDoc(st.dept); if(!canOrd) st.reord=false;
   main.innerHTML=`<div class="wrap">
     <div class="page-h"><div><h2>업무게시판</h2><div class="meta">부서별 업무 정리 · 고칠 때마다 이전 내용이 기록됩니다 · 비밀번호·환자 개인정보는 적지 마세요</div></div>
       <input id="dq" placeholder="전체 검색 (제목·내용)" value="${esc(st.q)}" style="height:34px;padding:0 10px;width:min(260px,100%)"></div>
     <div class="chips">${DOC_DEPTS.filter(d=>toolOk(d)||(docAll()&&counts[d])).filter(d=>d!=="회의록"||mgmtOk()).map(d=>`<button class="fchip" data-dd="${d}" aria-pressed="${!q&&st.dept===d}">${d}${counts[d]?` <small>${counts[d]}</small>`:""}</button>`).join("")}</div>
     <div class="doc-shell">
-      <aside class="panel doc-list">${!q&&canEditDoc(st.dept)?`<button class="btn block docnew" id="dnew">${st.dept==="회의록"?"+ 이번 주 회의록":"+ 새 글"}</button>`:""}${q?`<p class="meta" style="margin:0 0 8px">"${esc(st.q)}" 검색 결과 ${list.length}건</p>`:""}
-        ${list.map(d=>`<button class="doc-item" data-doc="${d.id}" aria-current="${cur&&d.id===cur.id}">${d.pinned?'<span class="pin">고정</span>':""}${d.notice?`<span class="pin" style="background:${readSet.has(d.id)?"var(--sunk)":"color-mix(in srgb,var(--bad) 14%,transparent)"};color:${readSet.has(d.id)?"var(--muted)":"var(--bad)"}">${readSet.has(d.id)?"필독 · 확인함":"필독"}</span>`:""}<b>${esc(d.title)}</b><small>${q?esc(d.dept)+" · ":""}${d.dept==="회의록"&&mtKey(d.title)?esc(mtSub(d.title)):esc(new Date(d.updated_at).toLocaleDateString("ko-KR"))+" "+esc(nm(d.updated_by))}</small></button>`).join("")||`<p class="meta">아직 글이 없습니다.</p>`}
+      <aside class="panel doc-list${canOrd&&st.reord?" reord":""}">${!q&&canEditDoc(st.dept)?`<button class="btn block docnew" id="dnew">${st.dept==="회의록"?"+ 이번 주 회의록":"+ 새 글"}</button>`:""}${canOrd&&list.length>1?`<button class="btn ghost sm block" id="dord" style="margin:6px 0 8px">${st.reord?"✓ 순서 바꾸기 끝":"⇅ 목록 순서 바꾸기"}</button>${st.reord?`<p class="meta" style="margin:0 0 6px">끌어서 옮기거나 ▲▼를 누르세요 · 고정 글은 항상 맨 위</p>`:""}`:""}${q?`<p class="meta" style="margin:0 0 8px">"${esc(st.q)}" 검색 결과 ${list.length}건</p>`:""}
+        ${list.map((d,ix)=>`${canOrd&&st.reord?`<div class="doc-ordw" draggable="true" data-dord="${d.id}"><span class="doc-ordb"><button type="button" data-dmv="${ix}|-1" ${ix===0?"disabled":""} aria-label="위로">▲</button><button type="button" data-dmv="${ix}|1" ${ix===list.length-1?"disabled":""} aria-label="아래로">▼</button></span>`:""}<button class="doc-item" data-doc="${d.id}" aria-current="${cur&&d.id===cur.id}">${d.pinned?'<span class="pin">고정</span>':""}${d.notice?`<span class="pin" style="background:${readSet.has(d.id)?"var(--sunk)":"color-mix(in srgb,var(--bad) 14%,transparent)"};color:${readSet.has(d.id)?"var(--muted)":"var(--bad)"}">${readSet.has(d.id)?"필독 · 확인함":"필독"}</span>`:""}<b>${esc(d.title)}</b><small>${q?esc(d.dept)+" · ":""}${d.dept==="회의록"&&mtKey(d.title)?esc(mtSub(d.title)):esc(new Date(d.updated_at).toLocaleDateString("ko-KR"))+" "+esc(nm(d.updated_by))}</small></button>${canOrd&&st.reord?"</div>":""}`).join("")||`<p class="meta">아직 글이 없습니다.</p>`}
       </aside>
       <article class="panel doc-view" id="dv">${cur?`<div class="page-h" style="margin-bottom:10px"><div><h3 style="margin:0;font-size:18px">${esc(cur.title)}</h3><div class="meta">${esc(cur.dept)} · 마지막 수정 ${esc(new Date(cur.updated_at).toLocaleString("ko-KR"))} ${esc(nm(cur.updated_by))}</div></div>
         <div style="display:flex;gap:8px">${isMt(cur)?`<button class="btn ghost sm" id="mtprint">🖨 인쇄</button>`:DOC_PRINT_BR.includes(S.branch)?`<button class="btn ghost sm" id="dprint" title="지금 보이는 내용(고른 탭·달)을 한 장에 맞춰 인쇄합니다">🖨 인쇄</button>${cur&&/^\|.*\b\d{1,2}\/\d{1,2}\s*\|/m.test(cur.body||"")?`<button class="btn ghost sm" id="dprintw" title="날짜 표를 한 주(월~일)씩 나눠 크게 인쇄합니다">🖨 주별 인쇄</button>`:""}<button class="btn ghost sm" id="dxl" title="지금 보이는 표(고른 탭·달)를 엑셀 파일로 받습니다">📥 엑셀</button>`:""}${canEditCur(cur)?`<button class="btn ghost sm" id="dhist">이전 기록</button><button class="btn sm" id="dedit">수정</button>`:""}</div></div>
@@ -2951,6 +2955,15 @@ async function renderDocs(){
       try{ if(window.__mdFlush){ const f=window.__mdFlush; window.__mdFlush=null; await f(); } const fresh=await mdDocFresh(cur.id); await mdDocPut(cur,mdTrim(fresh.split(/\r?\n/)).join("\n")+`\n\n# 탭: ${n}\n${MD_EMPTY}\n`); (window.__mdTab ||= {})[cur.id]=n; toast(`'${n}' 탭을 만들었습니다`); }catch(e){ toast(errMsg(e)); } renderDocs(); }:null });
   if(tabEd) bindMdMove($("mdv"),cur,()=>renderDocs());
   document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>{ st.id=+b.dataset.doc; renderDocs(); });
+  /* 목록 순서 바꾸기 (운정점 12/5) — 부서 글을 고칠 수 있는 직원 누구나 */
+  if($("dord")) $("dord").onclick=()=>{ st.reord=!st.reord; renderDocs(); };
+  if(canOrd&&st.reord){ const saveOrd=async L=>{ L.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)); for(let i=0;i<L.length;i++){ if(L[i].sort!==i+1){ const {error}=await sb.from("dept_docs").update({sort:i+1}).eq("id",L[i].id); if(error) return toast(errMsg(error)); L[i].sort=i+1; } } renderDocs(); };
+    document.querySelectorAll("[data-dmv]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const [i,d]=b.dataset.dmv.split("|").map(Number); const L=list.slice(); const j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; saveOrd(L); });
+    let dragId=null; document.querySelectorAll("[data-dord]").forEach(w=>{ w.ondragstart=e=>{ dragId=+w.dataset.dord; w.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",String(dragId)); }catch(_){} };
+      w.ondragend=()=>{ w.classList.remove("dragging"); document.querySelectorAll(".doc-ordw.over,.doc-ordw.under").forEach(x=>x.classList.remove("over","under")); };
+      w.ondragover=e=>{ if(dragId==null) return; e.preventDefault(); const up=e.offsetY<w.offsetHeight/2; w.classList.toggle("over",up); w.classList.toggle("under",!up); };
+      w.ondragleave=()=>w.classList.remove("over","under");
+      w.ondrop=e=>{ e.preventDefault(); const tid=+w.dataset.dord, up=w.classList.contains("over"); w.classList.remove("over","under"); if(dragId==null||tid===dragId) return; const L=list.slice(); const a=L.find(x=>x.id===dragId); L.splice(L.indexOf(a),1); let ix=L.findIndex(x=>x.id===tid); if(!up) ix++; L.splice(ix,0,a); dragId=null; saveOrd(L); }; }); }
   bindSearch("dq",v=>{ st.q=v; return renderDocs(); });
   if($("dnew")) $("dnew").onclick=()=>st.dept==="회의록"?mtNew(list,st):docEditor(null, st.dept, ()=>renderDocs(), st);
   if($("dedit")) $("dedit").onclick=async()=>{ if(window.__mdFlush){ await window.__mdFlush(); window.__mdFlush=null; } isMt(cur)?mtEditor(cur,st):docEditor(cur, cur.dept, ()=>renderDocs(), st, null, curTab!=="__all"?curTab:null); };
@@ -3263,7 +3276,9 @@ const SHEET_BOOKS = { "gt-os": { "수술": [
     {key:"t", title:"세트 구성 기구", cols:["이름","크기","개수"], photo:true} ]} ] } };
 const REG_MOVE_BR=["gt-os"];
 const REG_SAVE_BR=["gt-os"];
-const DOC_PRINT_BR=["gt-os"];   /* 업무게시판 글 인쇄 버튼 (운정점 12/2) */   /* 보안 목록은 칸을 고쳐도 [저장]을 눌러야 저장 (운정점 12/2) */   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
+const DOC_PRINT_BR=["gt-os"];
+const DOC_ORDER_BR=["gt-os"];
+const EMERG_BR=["gt-os"];   /* 직원 연락처에 비상 연락처 칸 (운정점 12/5) */   /* 업무게시판 목록 순서를 직원이 바꿈 (운정점 12/5) */   /* 업무게시판 글 인쇄 버튼 (운정점 12/2) */   /* 보안 목록은 칸을 고쳐도 [저장]을 눌러야 저장 (운정점 12/2) */   /* 업무 기록부 줄 순서 ▲▼ (운정점 12/2) */
 const KIT_REGS={"수술 기구":"kit","랜딩 기구":"landkit"};   /* 업무 기록부 목록 이름 → 세트 장부 (11/26 운정점: 랜딩 기구도 세트별로) */
 const sheetBooksOf=dept=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).filter(b=>b.mode!=="set");
 const sheetBook=(dept,id)=>((SHEET_BOOKS[S.branch]||{})[dept]||[]).find(b=>b.id===id);
@@ -4049,9 +4064,14 @@ const INC_ITEMS=[
   {k:"fluid",part:"간호", label:"수액인센", src:"간호 업무기록부 '수액 판매 내역' 직원명별 줄 수"},
   {k:"carm", part:"영상", label:"C-arm인센", src:"C-arm 카운트 (방사선사 · 원장, 감소분 제외)"},
   {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼·변경 제외) · 검사자 선생님 + 처방 원장"},
-  {k:"dosu", part:"물치", label:"도수인센", src:"도수·충격파 스케줄 '완료' 중 도수 (도수상담 제외) · 치료사별"},
-  {k:"shock",part:"물치", label:"충격파인센", src:"도수·충격파 스케줄 '완료' 중 충격파 (서비스충격파 제외) · 치료사별"},
-  {k:"mtx",  part:"물치", label:"수기+인솔인센", src:"수기치료 카운트 + 스케줄 '완료' 중 인솔·제작"},
+  /* 물치는 항목·단가별로 (12/5): 기본 인센 = 건당 금액, 일괄 칸에서 바꿀 수 있음 */
+  {k:"dosuA", part:"물치", label:"도수A·입원도수", def:4000,  src:"스케줄 '완료' 중 도수A (자보·산재·입원 포함) · 치료사별"},
+  {k:"dosuB", part:"물치", label:"도수B", def:18200, src:"스케줄 '완료' 중 도수B · 치료사별"},
+  {k:"dosuC", part:"물치", label:"도수C", def:25200, src:"스케줄 '완료' 중 도수C · 치료사별"},
+  {k:"shockA",part:"물치", label:"체충A", def:5600,  src:"스케줄 '완료' 중 충격파A (서비스충격파 제외) · 치료사별"},
+  {k:"shockB",part:"물치", label:"체충B", def:9100,  src:"스케줄 '완료' 중 충격파B · 치료사별"},
+  {k:"mtx",   part:"물치", label:"수기", def:500,   src:"수기치료 카운트 · 이름별"},
+  {k:"insole",part:"물치", label:"인솔", def:1000,  src:"스케줄 '완료' 중 인솔·제작 · 치료사별"},
   {k:"op",   part:"수술", label:"수술인센", src:"수술 업무기록부 '수술 일정' 그 달 전체 건수 (수술팀 각자)"},
   {k:"iv_w", part:"병동", label:"IV인센", src:"병동 업무기록부 '병동IV내역' 직원명별 줄 수"},
   {k:"resv", part:"원무", label:"예약인센", src:"마감일지 '실제 방문 수' 그 달 합계 (원무팀 각자)"}];
@@ -4078,7 +4098,7 @@ async function incAuto(ym){
   (ap.data||[]).forEach(a=>{ const it=a.item||"";
     if(a.kind==="emg"){ if(a.status!=="예약"&&a.status!=="완료") return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.doctor),1,"원장"); return; }   /* 원장 = 처방(담당 원장) 기준 (12/3), 근전도 현황 통계와 같은 기준 */
     if(a.kind!=="pt"||a.status!=="완료") return;
-    if(isDosu(it)) put("dosu",a.staff,1,"선생님"); else if(isShock(it)) put("shock",a.staff,1,"선생님"); else if(/인솔|제작/.test(it)) put("mtx",a.staff,1,"선생님"); });
+    const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/인솔|제작/.test(it)?"insole":null; if(k) put(k,a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
   return {A,opN,visitN,errs};
 }
@@ -4095,7 +4115,7 @@ async function renderIncentive(){
   D.rate ||= {}; D.rows ||= {};
   let dirty=false;
   const rowsOf=k=>{ const o=D.rows[k] ||= {}; const names=new Set([...Object.keys(A[k]),...Object.keys(o).filter(n=>o[n].add)]);
-    return [...names].filter(n=>!o[n]?.hide).map(n=>{ const a=A[k][n], x=o[n]||{}; const auto=a?.cnt||0; const cnt=x.c!=null?+x.c:auto; const rate=x.r!=null?+x.r:(+D.rate[k]||0);
+    return [...names].filter(n=>!o[n]?.hide).map(n=>{ const a=A[k][n], x=o[n]||{}; const auto=a?.cnt||0; const cnt=x.c!=null?+x.c:auto; const rate=x.r!=null?+x.r:(+(D.rate[k]??INC_ITEMS.find(i=>i.k===k)?.def)||0);
       return {n,role:x.role||a?.role||"선생님",auto,cnt,man:x.c!=null,rate,ownRate:x.r!=null,amt:Math.round(cnt*rate),add:!!x.add}; })
       .sort((a,b)=>(a.role===b.role?0:a.role==="원장"?1:-1)||b.cnt-a.cnt||a.n.localeCompare(b.n,"ko")); };
   const num=v=>{ const x=parseFloat(String(v).replace(/,/g,"")); return isFinite(x)?x:null; };
@@ -4105,20 +4125,20 @@ async function renderIncentive(){
         ${P.map(([n,p])=>`<tr><td><b>${esc(n)}</b></td><td>${esc(p.role)}</td><td>${esc([...p.parts].join(", "))}</td><td class="meta">${esc(p.items.join(" · "))}</td><td class="num"><b>${won(p.amt)}</b></td></tr>`).join("")||`<tr><td colspan="5" class="meta">인센 값을 넣으면 사람별 금액이 나옵니다.</td></tr>`}
         </tbody><tfoot><tr><th colspan="4">총합계</th><th class="num">${won(tot)}원</th></tr></tfoot></table></div>`; };
   /* 칸을 고칠 때는 화면을 다시 그리지 않고 금액·합계만 바꿈 (입력 중인 칸이 사라지지 않게) */
-  const upd=()=>{ INC_ITEMS.forEach(it=>{ const L=rowsOf(it.k); L.forEach(r=>{ const c=document.querySelector(`[data-amt="${CSS.escape(it.k+"|"+r.n)}"]`); if(c) c.innerHTML=`<b>${won(r.amt)}</b>`; const ri=document.querySelector(`[data-ir="${CSS.escape(it.k+"|"+r.n)}"]`); if(ri) ri.placeholder=D.rate[it.k]??0; const ci=document.querySelector(`[data-ic="${CSS.escape(it.k+"|"+r.n)}"]`); if(ci) ci.closest("tr").classList.toggle("incman",r.man); });
+  const upd=()=>{ INC_ITEMS.forEach(it=>{ const L=rowsOf(it.k); L.forEach(r=>{ const c=document.querySelector(`[data-amt="${CSS.escape(it.k+"|"+r.n)}"]`); if(c) c.innerHTML=`<b>${won(r.amt)}</b>`; const ri=document.querySelector(`[data-ir="${CSS.escape(it.k+"|"+r.n)}"]`); if(ri) ri.placeholder=D.rate[it.k]??it.def??0; const ci=document.querySelector(`[data-ic="${CSS.escape(it.k+"|"+r.n)}"]`); if(ci) ci.closest("tr").classList.toggle("incman",r.man); });
       const sb2=document.querySelector(`[data-sub="${it.k}"]`); if(sb2) sb2.textContent=won(L.reduce((s,r)=>s+r.amt,0))+"원"; });
     $("isum").innerHTML=sumHtml(); const b=$("isave"); if(b&&dirty){ b.classList.add("incdirty"); b.textContent="💾 저장 (고친 것 있음)"; } };
   const draw=()=>{ const y=window.scrollY;
     const secs=INC_ITEMS.map(it=>{ const L=rowsOf(it.k); const sub=L.reduce((s,r)=>s+r.amt,0);
       return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}${it.k==="op"?` · 이번 달 ${opN}건`:it.k==="resv"?` · 이번 달 실방문 ${won(visitN)}건`:""}</span></h3>
-        <div class="incbar"><label>인센 (일괄) <input class="num" data-irate="${it.k}" value="${D.rate[it.k]??""}" inputmode="decimal" placeholder="0" style="width:90px"></label>
+        <div class="incbar"><label>인센 (일괄) <input class="num" data-irate="${it.k}" value="${D.rate[it.k]??it.def??""}" inputmode="decimal" placeholder="0" style="width:90px"></label>
           <button class="btn ghost sm" data-iall="${it.k}" title="이 항목의 사람별 인센을 모두 일괄 값으로 바꿉니다">모두 일괄 값으로</button>
           <form data-iadd="${it.k}" class="incadd"><input placeholder="이름 추가" style="width:110px"><select><option>선생님</option><option>원장</option></select><button class="btn ghost sm">+ 추가</button></form>
           <span class="meta" style="margin-left:auto">소계 <b class="num" data-sub="${it.k}">${won(sub)}원</b></span></div>
         <div class="tbl-box"><table class="inct"><thead><tr><th>이름</th><th>구분</th><th>ERP 건수</th><th>건수</th><th>인센</th><th>금액 (건수×인센)</th><th></th></tr></thead><tbody>
         ${L.map(r=>`<tr${r.man?' class="incman"':""}><td><b>${esc(r.n)}</b>${r.add?` <span class="pill off">직접 추가</span>`:""}</td><td>${esc(r.role)}</td><td class="num">${r.auto}</td>
           <td><input class="num" data-ic="${it.k}|${esc(r.n)}" value="${r.cnt}" inputmode="decimal" style="width:70px" title="손으로 고치면 노란색 · 비우면 ERP 건수로">${r.man?` <button class="linkbtn" data-icx="${it.k}|${esc(r.n)}" title="ERP 건수로 되돌리기">↺</button>`:""}</td>
-          <td><input class="num${r.ownRate?" own":""}" data-ir="${it.k}|${esc(r.n)}" value="${r.rate||""}" placeholder="${D.rate[it.k]??0}" inputmode="decimal" style="width:80px"></td>
+          <td><input class="num${r.ownRate?" own":""}" data-ir="${it.k}|${esc(r.n)}" value="${r.rate||""}" placeholder="${D.rate[it.k]??it.def??0}" inputmode="decimal" style="width:80px"></td>
           <td class="num" data-amt="${it.k}|${esc(r.n)}"><b>${won(r.amt)}</b></td><td><button class="btn ghost sm" data-ihide="${it.k}|${esc(r.n)}" title="이번 달 이 항목에서 빼기">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="meta">이번 달 기록이 없습니다.</td></tr>`}
         </tbody></table></div></section>`; }).join("");
     main.innerHTML=`<div class="wrap"><div class="page-h"><div><h2>🔒 인센티브</h2><div class="meta">월 임금 정산용 · 건수는 ERP 기록에서 자동 (칸을 고치면 손으로 고친 값) · 금액 = 건수 × 인센 · 1·2등급만</div></div>
@@ -4319,7 +4339,7 @@ async function renderVendors(){
   document.querySelectorAll("[data-ve2]").forEach(b=>b.onclick=()=>dlgFor((rows||[]).find(x=>x.id===+b.dataset.ve2)));
 }
 async function loadOrgData(){
-  const [sr,or]=await Promise.all([ sb.from("staff").select("id,name,dept,sort,active,title,phone,lead,memo").eq("branch_id",S.branch).neq("dept",BILL_DEPT).eq("active",true).order("sort"),
+  const [sr,or]=await Promise.all([ sb.from("staff").select("id,name,dept,sort,active,title,phone,lead,memo"+(EMERG_BR.includes(S.branch)?",emergency":"")).eq("branch_id",S.branch).neq("dept",BILL_DEPT).eq("active",true).order("sort"),
     sb.from("org_people").select("*").eq("branch_id",S.branch).order("tier").order("sort") ]);
   const staff=(sr.data||[]).filter(s=>s.dept!=="의료진"&&!PLACEHOLDER.test(s.name));
   const depts=[...STAFF_DEPTS.filter(d=>d!=="의료진"&&staff.some(s=>s.dept===d)), ...[...new Set(staff.map(s=>s.dept))].filter(d=>!STAFF_DEPTS.includes(d))];
@@ -4331,12 +4351,12 @@ function staffEditDialog(s,reload,preset){ const dlg=$("dlg"); const isNew=!s; s
     <div class="field"><label for="se0">이름</label><input id="se0" value="${esc(s.name||"")}" autocomplete="off"></div>
     <div class="field"><label for="se6">부서</label><select id="se6">${depts.map(d=>`<option ${d===s.dept?"selected":""}>${esc(d)}</option>`).join("")}</select></div>
     <div class="field"><label for="se1">직책</label><input id="se1" value="${esc(s.title||"")}" placeholder="예: 팀장, 부팀장, 주임"></div>
-    <div class="field"><label for="se2">전화번호</label><input id="se2" value="${esc(s.phone||"")}" inputmode="tel" placeholder="010-0000-0000"></div></div>
+    <div class="field"><label for="se2">전화번호</label><input id="se2" value="${esc(s.phone||"")}" inputmode="tel" placeholder="010-0000-0000"></div>${EMERG_BR.includes(S.branch)?`<div class="field"><label for="se8">비상 연락처</label><input id="se8" value="${esc(s.emergency||"")}" placeholder="예: 010-0000-0000 (어머니)"></div>`:""}</div>
     <label style="display:flex;gap:6px;align-items:center;margin:4px 0 6px;font-size:14px"><input type="checkbox" id="se3" ${s.lead?"checked":""}> 부서 책임자 (조직도 맨 위, 굵은 테두리)</label>
     <p class="meta" style="margin:0 0 10px">${isNew?"추가한 직원은 근무 스케줄 직원 목록에도 들어갑니다.":"이름·부서를 바꾸면 근무 스케줄에도 그대로 반영됩니다."}</p>
     <p class="err" id="se4"></p><div style="display:flex;justify-content:space-between;gap:8px">${!isNew?`<button type="button" class="btn ghost" id="se7" style="color:var(--bad);border-color:var(--bad)">퇴사·숨기기</button>`:"<span></span>"}<div style="display:flex;gap:8px"><button class="btn ghost" value="cancel" formnovalidate>닫기</button><button type="button" class="btn" id="se5">저장</button></div></div></form>`;
   dlg.showModal();
-  $("se5").onclick=async()=>{ const row={name:$("se0").value.trim(),dept:$("se6").value,title:$("se1").value.trim()||null,phone:$("se2").value.trim()||null,lead:$("se3").checked};
+  $("se5").onclick=async()=>{ const row={name:$("se0").value.trim(),dept:$("se6").value,title:$("se1").value.trim()||null,phone:$("se2").value.trim()||null,lead:$("se3").checked}; if($("se8")) row.emergency=$("se8").value.trim()||null;
     if(!row.name){ $("se4").textContent="이름을 적어주세요."; return; }
     let res; if(isNew){ const {data:mx}=await sb.from("staff").select("sort").eq("branch_id",S.branch).eq("dept",row.dept).order("sort",{ascending:false}).limit(1); res=await sb.from("staff").insert({...row,branch_id:S.branch,active:true,sort:((mx&&mx[0]?.sort)||0)+1}); }
     else res=await sb.from("staff").update(row).eq("id",s.id);
@@ -4357,7 +4377,7 @@ async function renderStaffDir(){
     <div class="chips">${["전체",...depts].map(d=>`<button class="fchip" data-sdd="${esc(d)}" aria-pressed="${st.dept===d}">${esc(d)}</button>`).join("")}</div>
     ${st.dept==="전체"&&!q&&org.length?`<section class="panel"><h3>경영진·원장 ${E&&S.me.level<=3?`<span><button class="linkbtn" id="sdorg">조직도 편집에서 고치기 →</button></span>`:""}</h3><div class="tbl-box"><table><tbody>${org.map(o=>`<tr><td style="width:120px">${esc(o.title||"")}</td><td><b>${esc(o.name)}</b></td><td>${telLink(o.phone)}</td></tr>`).join("")}</tbody></table></div></section>`:""}
     ${allDepts.filter(d=>show.some(s=>s.dept===d)||(E&&edDepts.includes(d)&&(st.dept==="전체"||st.dept===d)&&!q)).map(d=>`<section class="panel"><h3 style="color:${deptColor(d)}">${esc(d)} <span>${show.filter(s=>s.dept===d).length}명${E&&canEditDept(d)?` <button class="btn ghost sm" data-sdadd="${esc(d)}">+ 직원 추가</button>`:""}</span></h3><div class="tbl-box"><table class="dir${E?" editing":""}"><tbody>
-      ${show.filter(s=>s.dept===d).sort((a,b)=>(b.lead-a.lead)||((a.title?0:1)-(b.title?0:1))||a.sort-b.sort).map(s=>`<tr><td style="width:110px">${s.lead?`<span class="pill ok">${esc(s.title||"책임자")}</span>`:esc(s.title||"")}</td><td><b>${esc(s.name)}</b></td><td>${telLink(s.phone)||`<span class="meta">번호 없음</span>`}</td><td style="width:${E?70:40}px">${canEditDept(s.dept)?(E?`<button class="btn ghost sm" data-sde="${s.id}">수정</button>`:`<button class="nmbtn" data-sde="${s.id}" aria-label="${esc(s.name)} 수정" style="opacity:.6">⋯</button>`):""}</td></tr>`).join("")||`<tr><td colspan="4" class="meta">아직 직원이 없습니다.</td></tr>`}
+      ${show.filter(s=>s.dept===d).sort((a,b)=>(b.lead-a.lead)||((a.title?0:1)-(b.title?0:1))||a.sort-b.sort).map(s=>`<tr><td style="width:110px">${s.lead?`<span class="pill ok">${esc(s.title||"책임자")}</span>`:esc(s.title||"")}</td><td><b>${esc(s.name)}</b></td><td>${telLink(s.phone)||`<span class="meta">번호 없음</span>`}</td>${EMERG_BR.includes(S.branch)?`<td class="emerg">${s.emergency?`<span class="meta">비상</span> ${esc(s.emergency)}`:`<span class="meta">${E&&canEditDept(s.dept)?"비상 연락처 없음":""}</span>`}</td>`:""}<td style="width:${E?70:40}px">${canEditDept(s.dept)?(E?`<button class="btn ghost sm" data-sde="${s.id}">수정</button>`:`<button class="nmbtn" data-sde="${s.id}" aria-label="${esc(s.name)} 수정" style="opacity:.6">⋯</button>`):""}</td></tr>`).join("")||`<tr><td colspan="4" class="meta">아직 직원이 없습니다.</td></tr>`}
     </tbody></table></div></section>`).join("")||`<div class="empty">찾는 직원이 없습니다.</div>`}
     ${E?`<section class="panel retp"><h3>퇴사·숨긴 직원 <span>${ret.length}명 · 근무표·연차·연장근무·치료사 선택 목록에서 빠져 있습니다 (지난 기록은 그대로 남음)</span></h3>${ret.length?`<div class="tbl-box"><table><tbody>${ret.map(s=>`<tr class="retired"><td style="width:110px">${esc(s.dept)}</td><td><b>${esc(s.name)}</b> ${esc(s.title||"")}</td><td style="width:${RET_STAFF_BR.includes(S.branch)?150:90}px">${RET_STAFF_BR.includes(S.branch)?`<button class="btn ghost sm" data-sdre="${s.id}">수정</button> `:""}<button class="btn ghost sm" data-sdrest="${s.id}">다시 표시</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="meta">없습니다. 직원 줄의 [수정] → [퇴사·숨기기]로 정리할 수 있습니다.</p>`}</section>`:""}</div>`;
   bindInfoTabs();
