@@ -839,7 +839,9 @@ const MTX_NOTIME = ["gt-cs"];
 const MTX_SLOT = ["gt-os","gt-cs"]; // 수기치료 시간표를 쓰는 지점 (운정·철산)
 const RESV_ITEMS = ["주사","진료·경과","도수","충격파"];
 const WHY = ["갑작스러운 일정","연락 안 됨","개인 사정·기타"];
-const PATHS = ["지인소개","네이버 블로그","네이버 지도","카카오맵","유튜브","병원 간판","이마트 광고","GTX 광고","지하철역 광고","기타"];
+const PATHS0 = ["지인소개","네이버 블로그","네이버 지도","카카오맵","유튜브","병원 간판","이마트 광고","GTX 광고","지하철역 광고","기타"];
+const PATHS_EXTRA={"gt-os":["챗GPT"]};   /* 지점별 추가 내원경로 — 기타 앞에 (운정점 12/7) */
+const pathsL=()=>{ const x=PATHS_EXTRA[S?.branch]||[]; return x.length?[...PATHS0.slice(0,-1),...x,"기타"]:PATHS0; };
 const WD = ["일","월","화","수","목","금","토"];
 
 const S = { user:null, me:null, branches:[], branch:null, view:"dash", month:null, doctors:[] };
@@ -1545,10 +1547,10 @@ async function renderPaths(){
   const num=v=>+v||0; const has=r=>Object.values(r.paths||{}).some(v=>num(v)>0);
   const sumOf=L=>{ const o={}; L.forEach(r=>Object.entries(r.paths||{}).forEach(([k,v])=>{ if(num(v)) o[k]=(o[k]||0)+num(v); })); return o; };
   const P=sumOf(rows); const tot=Object.values(P).reduce((a,b)=>a+b,0);
-  const keys=[...PATHS.filter(k=>P[k]),...Object.keys(P).filter(k=>!PATHS.includes(k))].sort((a,b)=>P[b]-P[a]);
+  const keys=[...pathsL().filter(k=>P[k]),...Object.keys(P).filter(k=>!pathsL().includes(k))].sort((a,b)=>P[b]-P[a]);
   const lastDay=end<T0?end:T0; const dayCnt=start>lastDay?0:Math.round((new Date(lastDay)-new Date(start))/864e5)+1; const entered=rows.filter(has).length;
   const months=[...Array(12)].map((_,i)=>shiftMonth(endYm,i-11)); const M=Object.fromEntries(months.map(m=>[m,sumOf(all.filter(r=>r.close_date.startsWith(m)))]));
-  const mKeys=[...PATHS.filter(k=>months.some(m=>M[m][k])),...[...new Set(months.flatMap(m=>Object.keys(M[m])))].filter(k=>!PATHS.includes(k))];
+  const mKeys=[...pathsL().filter(k=>months.some(m=>M[m][k])),...[...new Set(months.flatMap(m=>Object.keys(M[m])))].filter(k=>!pathsL().includes(k))];
   const pct=v=>tot?(v/tot*100).toFixed(1)+"%":"–"; const max=Math.max(1,...keys.map(k=>P[k]));
   const dayKeys=keys; const byDay=rows.filter(has);
   main.innerHTML=`<div class="wrap">
@@ -1570,7 +1572,7 @@ async function renderPaths(){
     ${st.mode!=="year"&&byDay.length?`<section class="panel"><h3>날짜별 <span>입력한 날만</span></h3><div class="tbl-box" style="max-height:60vh"><table><thead><tr><th>날짜</th>${dayKeys.map(k=>`<th class="num">${esc(k)}</th>`).join("")}<th class="num">합계</th></tr></thead><tbody>
       ${byDay.map(r=>{ const t=Object.values(r.paths||{}).reduce((a,b)=>a+num(b),0); return `<tr><td class="num">${+r.close_date.slice(5,7)}/${+r.close_date.slice(8)} (${WD[new Date(r.close_date+"T00:00:00Z").getUTCDay()]})</td>${dayKeys.map(k=>`<td class="num">${num(r.paths?.[k])||""}</td>`).join("")}<td class="num"><b>${t}</b></td></tr>`; }).join("")}</tbody></table></div></section>`:""}
   </div>`;
-  const PAL=["#1d5fd6","#2f8f4e","#d17a12","#7c3aed","#d0457a","#0f8c8c","#b8860b","#5b6fd6","#a35b2a","#64748b","#c0392b","#3949ab"]; const colOf=k=>PAL[(PATHS.indexOf(k)>=0?PATHS.indexOf(k):PATHS.length+mKeys.indexOf(k))%PAL.length];
+  const PAL=["#1d5fd6","#2f8f4e","#d17a12","#7c3aed","#d0457a","#0f8c8c","#b8860b","#5b6fd6","#a35b2a","#64748b","#c0392b","#3949ab"]; const colOf=k=>PAL[(pathsL().indexOf(k)>=0?pathsL().indexOf(k):pathsL().length+mKeys.indexOf(k))%PAL.length];
   if(keys.length) mkChart("pth1",{type:"doughnut",data:{labels:keys,datasets:[{data:keys.map(k=>P[k]),backgroundColor:keys.map(colOf),borderWidth:1}]},options:{interaction:{mode:"nearest"},plugins:{legend:{position:"right"}},scales:{x:{display:false},y:{display:false}}}});
   mkChart("pth2",{type:"bar",data:{labels:months.map(m=>+m.slice(5)+"월"),datasets:mKeys.map(k=>({label:k,data:months.map(m=>M[m][k]||0),backgroundColor:colOf(k),stack:"s"}))},options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true}}}});
   main.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ st.mode=b.dataset.pm; renderPaths(); });
@@ -1631,7 +1633,7 @@ async function renderEntry(){
       <fieldset><legend>도수 · 충격파</legend><p class="fs-note" id="ptnote">전광판의 도수·충격파 건수</p><div class="rows">${ptKeysEntry().map((k,i)=>num("pt"+i,k==="도수상담"?"도수 상담":k,r.pt?.[k])).join("")}</div></fieldset>
       ${CARM_ENTRY.includes(S.branch)?`<fieldset><legend>C-arm · 근전도</legend><p class="fs-note" id="cxnote">그날 건수</p><div class="rows">${CARM_KEYS.map((k,i)=>numZ("cx"+i,k,r.extra?.carm?.[k])).join("")}${numZ("cxe","근전도",r.extra?.emg_cnt??r.extra?.emg)}${FX.eeg?numZ("cxb","뇌파",r.extra?.eeg_cnt):""}</div></fieldset>`:""}
       ${AMPM_BR.includes(S.branch)?`<fieldset><legend>오전 중간 보고</legend><p class="fs-note">오전 진료가 끝나면 적어 주세요 · 오전·오후 보고에 자동 반영 (오후 = 하루 마감 − 오전)</p><div class="rows">${AMPM_F.map(([k,l])=>num("am_"+k,l,r.extra?.ampm?.[k])).join("")}</div></fieldset>`:""}
-      <fieldset><legend>초진 내원경로 (문진표)</legend><p class="fs-note"><button type="button" class="linkbtn" id="gopaths">📊 내원경로 통계 보기</button></p><div class="rows">${PATHS.map((p,i)=>num("fp"+i,p,r.paths?.[p])).join("")}</div></fieldset>
+      <fieldset><legend>초진 내원경로 (문진표)</legend><p class="fs-note"><button type="button" class="linkbtn" id="gopaths">📊 내원경로 통계 보기</button></p><div class="rows">${pathsL().map((p,i)=>num("fp"+i,p,r.paths?.[p])).join("")}</div></fieldset>
       <fieldset><legend>특이사항 · 인수인계</legend><div class="field" style="margin:0"><label for="f_note" class="meta">다음 날 대시보드·마이페이지 맨 위에 "전날 인수인계"로 보입니다 · 시재 차이 사유 등 (환자 개인정보는 적지 마세요)</label><textarea id="f_note" rows="5">${esc(r.note||"")}</textarea></div></fieldset>
     </div>
     <div class="formbar" style="margin-top:20px"><span class="check" id="chk"></span><span style="display:flex;gap:8px">${canDash()?`<button type="button" class="btn ghost" id="gocal">마감 달력 보기</button>`:""}<button type="submit" class="btn" id="save">지금 저장</button></span></div>
@@ -1645,7 +1647,7 @@ async function renderEntry(){
   const dirty=new Set(); let atimer=null, saving=null, savedOnce=!!row;
   const ptKeys=ptKeysEntry(); let ptManual=new Set((r.pt&&r.pt._m)||[]); let schedCnt=null;
   const buildAll=()=>{ const items={}; RESV_ITEMS.forEach((it,i)=>{ items[it]={resv:v(`rv_${i}_resv`),change:v(`rv_${i}_change`),cancel:v(`rv_${i}_cancel`)}; });
-    const why={}; WHY.forEach((w,i)=>why[w]=v("rw_"+i)); const paths={}; PATHS.forEach((p,i)=>paths[p]=v("fp"+i));
+    const why={}; WHY.forEach((w,i)=>why[w]=v("rw_"+i)); const paths={}; pathsL().forEach((p,i)=>paths[p]=v("fp"+i));
     const doctors=[...document.querySelectorAll("[data-doc]")].map(el=>{ const i=el.dataset.doc; return {doctor_id:el.dataset.id?Number(el.dataset.id):null,name:el.dataset.name,new:v("dn"+i),re:v("dr"+i),amt:v("da"+i)}; }).filter(d=>d.new||d.re||d.amt);
     const pt=Object.fromEntries(ptKeys.map((k,i)=>[k,v("pt"+i)]).filter(x=>x[1])); if(ptManual.size) pt._m=[...ptManual];
     const o={ total:v("f_total"), nonpay:v("f_nonpay"), outpatient:v("f_out"), inpatient:v("f_inpat"), surgery_cnt:v("f_surg"),
@@ -4539,7 +4541,7 @@ async function renderPerf(){
     const rate=X=>{ const real=X.length-X.filter(r=>r.visit==="변경").length; return real?X.filter(r=>r.visit==="내원").length/real:0; };
     const pay=X=>X.reduce((s,r)=>s+(+r.pay_card||0)+(+r.pay_cash||0)+(+r.pay_account||0),0); const unp=X=>X.reduce((s,r)=>s+(+r.unpaid||0),0), unpIn=X=>X.reduce((s,r)=>s+(+r.unpaid_in||0),0);
     const paths={}; res.cur.forEach(r=>Object.entries(r.paths||{}).forEach(([k,v])=>paths[k]=(paths[k]||0)+(+v||0))); const ptot=Object.values(paths).reduce((a,b)=>a+b,0);
-    const pk=PATHS.filter(p=>paths[p]).concat(Object.keys(paths).filter(p=>!PATHS.includes(p)&&paths[p]));
+    const pk=pathsL().filter(p=>paths[p]).concat(Object.keys(paths).filter(p=>!pathsL().includes(p)&&paths[p]));
     body=kpiRow([{k:"예약율",v:rvC.length?(rate(rvC)*100).toFixed(1):"–",u:"%",d:`예약관리 ${rvC.length}건${rvP.length?` · 전월 ${(rate(rvP)*100).toFixed(1)}%`:""}`,lead:true},
       {k:"예약 이행률",v:A.real?(A.keep*100).toFixed(1):"–",u:"%",d:`실 예약 ${won(A.real)} · 방문 ${won(A.visit)}`},
       {k:"신환",v:won(A.newP),u:"명",d:cmpPrev(A.newP,P.newP)},
@@ -4781,7 +4783,7 @@ async function renderAd(){
     if(er.error) throw er.error; E=er.data||[]; PE=pr.data||[]; }catch(e){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(e))}</div></div>`; return; }
   const sumPaths=rows=>{ const o={}; rows.forEach(r=>Object.entries(r.paths||{}).forEach(([k,v])=>o[k]=(o[k]||0)+(+v||0))); return o; };
   const cur=sumPaths(dc.filter(r=>r.close_date>=R.start)), prv=sumPaths(dc.filter(r=>r.close_date<R.start));
-  const paths=[...PATHS, ...Object.keys(cur).filter(k=>!PATHS.includes(k))];
+  const paths=[...pathsL(), ...Object.keys(cur).filter(k=>!pathsL().includes(k))];
   const cost=p=>E.filter(e=>e.name===p).reduce((s,e)=>s+(+e.amount||0),0), pcost=p=>PE.filter(e=>e.name===p).reduce((s,e)=>s+(+e.amount||0),0);
   const other=E.filter(e=>!paths.includes(e.name)); const otherSum=other.reduce((s,e)=>s+(+e.amount||0),0);
   const totNew=Object.values(cur).reduce((a,b)=>a+b,0); const totCost=E.reduce((s,e)=>s+(+e.amount||0),0);
