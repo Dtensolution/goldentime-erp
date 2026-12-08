@@ -3941,7 +3941,7 @@ async function renderResv(keep){
       </section>
       <div class="sh-tools"><div class="chips">${["전체","확인 전",...VISITS,...(F2K?["미내원 2000~"]:[])].map(k=>`<button class="fchip" data-vf="${k}" aria-pressed="${st.f===k}" ${k==="미내원 2000~"?`title="내원하지 않은 예약 중 차트번호 2000번 이후만"`:""}>${k==="미내원 2000~"?`미내원 · 차트 2000번~ <small>${all.filter(is2k).length}</small>`:k}</button>`).join("")}</div>
         <div style="display:flex;gap:8px"><input id="vq" placeholder="차트번호·이름·메모" value="${esc(st.q)}" style="height:32px;padding:0 10px;width:170px"><button class="btn ghost sm" id="vadd">+ 예약 추가</button></div></div>
-      <section class="panel" style="padding:0"><div class="tbl-box" style="max-height:calc(100vh - 330px)"><table class="resv"><thead><tr><th>시간</th><th>차트</th><th>환자명</th>${PH?"<th>폰번호</th>":""}${CNT?"<th>내원횟수</th>":""}<th>주치의</th><th>예약메모</th><th>내원 여부</th><th>사유·비고</th><th></th></tr></thead><tbody>
+      <section class="panel" style="padding:0"><div class="tbl-box" style="max-height:calc(100vh - 330px)"><table class="resv"><thead><tr><th>시간</th><th>차트</th><th>환자명</th>${PH?"<th>핸드폰번호</th>":""}${CNT?"<th>내원횟수</th>":""}<th>주치의</th><th>예약메모</th><th>내원 여부</th><th>사유·비고</th><th></th></tr></thead><tbody>
         ${list.map(r=>`<tr data-v="${r.id}" class="${r.visit==="내원"?"v-ok":r.visit==="취소"?"v-x":r.visit==="변경"?"v-b":""}"><td class="num">${esc(r.resv_time||"")}</td><td class="num">${esc(r.chart_no||"")}</td><td><b>${esc(r.patient_name||"")}</b></td>${PH?`<td class="num" style="white-space:nowrap">${r.phone?`<a href="tel:${esc(String(r.phone).replace(/[^\d+]/g,""))}">${esc(r.phone)}</a>`:""}</td>`:""}${CNT?`<td><input data-vcnt="${r.id}" value="${esc(r.visit_cnt||"")}" placeholder="회" inputmode="numeric" style="height:28px;width:64px;padding:0 6px;text-align:right" title="내원횟수 (적고 Enter 또는 다른 칸 누르면 저장)"></td>`:""}<td>${esc(r.doctor||"")}</td><td>${esc(r.memo||"")}</td>
           <td><div class="vbtns">${VISITS.map(k=>`<button class="vb ${k}" data-vs="${k}" aria-pressed="${r.visit===k}">${k==="취소"?"취소·노쇼":k}</button>`).join("")}</div></td>
           <td>${r.visit==="취소"||r.visit==="변경"?`<select data-vw="${r.id}" style="height:28px;max-width:150px"><option value="">사유 선택</option>${RESV_WHY.map(w=>`<option ${r.reason===w?"selected":""}>${w}</option>`).join("")}${r.reason&&!RESV_WHY.includes(r.reason)?`<option selected>${esc(r.reason)}</option>`:""}</select>`:""}${r.note?` <small class="meta">${esc(r.note)}</small>`:""}</td>
@@ -3997,7 +3997,7 @@ async function resvDialog(r,date,reload){ const dlg=$("dlg");
     <div class="field"><label for="r_d">날짜</label><input type="date" id="r_d" value="${r?.resv_date||date}"></div>
     <div class="field"><label for="r_t">시간</label><input id="r_t" value="${esc(r?.resv_time||"")}" placeholder="09:30"></div>
     <div class="field"><label for="r_c">차트번호</label><input id="r_c" value="${esc(r?.chart_no||"")}"></div>
-    <div class="field"><label for="r_n">환자명</label><input id="r_n" value="${esc(r?.patient_name||"")}"></div>${RESV_PHONE_BR.includes(S.branch)?`<div class="field"><label for="r_ph">폰번호</label><input id="r_ph" value="${esc(r?.phone||"")}" inputmode="tel" placeholder="010-0000-0000"></div>`:""}
+    <div class="field"><label for="r_n">환자명</label><input id="r_n" value="${esc(r?.patient_name||"")}"></div>${RESV_PHONE_BR.includes(S.branch)?`<div class="field"><label for="r_ph">핸드폰번호</label><input id="r_ph" value="${esc(r?.phone||"")}" inputmode="tel" placeholder="010-0000-0000"></div>`:""}
     <div class="field" style="grid-column:1/-1"><label for="r_o">주치의</label><select id="r_o">${docOpts}</select></div>
     <div class="field" style="grid-column:1/-1"><label for="r_m">예약메모</label><input id="r_m" value="${esc(r?.memo||"")}"></div>
     <div class="field" style="grid-column:1/-1"><label for="r_b">비고</label><input id="r_b" value="${esc(r?.note||"")}"></div></div>
@@ -4043,7 +4043,7 @@ async function resvExport(d0){ const dlg=$("dlg"); const PH=RESV_PHONE_BR.includ
     b.disabled=false; b.textContent="📥 받기"; if(error) return ($("vx_n").textContent=errMsg(error));
     const L=(data||[]).filter(r=>sel==="all"||(sel==="done"?!!r.visit:sel==="none"?!r.visit:r.visit===sel)); if(!L.length) return ($("vx_n").textContent="해당하는 예약이 없습니다");
     const vl=v=>v==="취소"?"취소·노쇼":(v||"");
-    const head=["날짜","시간","차트번호","환자명",...(PH?["폰번호"]:[]),...(CNT?["내원횟수"]:[]),"주치의","예약메모","내원 여부","사유","비고"];
+    const head=["날짜","시간","차트번호","환자명",...(PH?["핸드폰번호"]:[]),...(CNT?["내원횟수"]:[]),"주치의","예약메모","내원 여부","사유","비고"];
     const rows=L.map(r=>[r.resv_date,r.resv_time||"",r.chart_no||"",r.patient_name||"",...(PH?[r.phone||""]:[]),...(CNT?[r.visit_cnt||""]:[]),r.doctor||"",r.memo||"",vl(r.visit),r.reason||"",r.note||""]);
     const days=[...new Set(L.map(r=>r.resv_date))]; const sum=[["날짜","예약","내원","변경","취소·노쇼","미체크"],...days.map(d=>{ const D=L.filter(r=>r.resv_date===d); return [d,D.length,D.filter(r=>r.visit==="내원").length,D.filter(r=>r.visit==="변경").length,D.filter(r=>r.visit==="취소").length,D.filter(r=>!r.visit).length]; })];
     if(days.length>1) sum.push(["합계",L.length,L.filter(r=>r.visit==="내원").length,L.filter(r=>r.visit==="변경").length,L.filter(r=>r.visit==="취소").length,L.filter(r=>!r.visit).length]);
@@ -4073,12 +4073,12 @@ async function resvUpload(file,st){ if(!file) return;
     const key=r=>[r.resv_date,r.resv_time||"",r.chart_no||r.patient_name||""].join("|"); const have=new Set((ex||[]).map(key)); const fresh=rows.filter(r=>!have.has(key(r)));
     /* 이미 올린 예약에 폰번호가 비어 있으면 이번 파일의 번호로 채움 */
     const exBy=Object.fromEntries((ex||[]).map(x=>[key(x),x])); const fillPh=RESV_PHONE_BR.includes(S.branch)?rows.filter(r=>r.phone&&exBy[key(r)]&&!exBy[key(r)].phone).map(r=>({id:exBy[key(r)].id,phone:r.phone})):[];
-    const dlg=$("dlg"); dlg.innerHTML=`<form method="dialog"><h3 style="margin:0 0 12px">EMR 예약 올리기</h3><p>${rows.length}건을 읽었습니다. 이미 있는 ${rows.length-fresh.length}건은 건너뛰고 <b>${fresh.length}건</b>을 추가합니다.${fillPh.length?` 이미 있는 예약 중 <b>${fillPh.length}건</b>은 비어 있던 폰번호를 채웁니다.`:""}${RESV_PHONE_BR.includes(S.branch)&&cH<0?`<br><span class="meta">파일에 폰번호(휴대폰·전화·연락처) 열이 없어서, 예전 예약에 적힌 같은 차트번호의 번호로만 채웁니다 (${rows.filter(r=>r.phone).length}/${rows.length}건). EMR에서 예약 목록을 받을 때 휴대폰 칸을 넣어 주세요.</span>`:""}</p>
+    const dlg=$("dlg"); dlg.innerHTML=`<form method="dialog"><h3 style="margin:0 0 12px">EMR 예약 올리기</h3><p>${rows.length}건을 읽었습니다. 이미 있는 ${rows.length-fresh.length}건은 건너뛰고 <b>${fresh.length}건</b>을 추가합니다.${fillPh.length?` 이미 있는 예약 중 <b>${fillPh.length}건</b>은 비어 있던 핸드폰번호를 채웁니다.`:""}${RESV_PHONE_BR.includes(S.branch)&&cH<0?`<br><span class="meta">파일에 핸드폰번호(휴대폰·전화·연락처) 열이 없어서, 예전 예약에 적힌 같은 차트번호의 번호로만 채웁니다 (${rows.filter(r=>r.phone).length}/${rows.length}건). EMR에서 예약 목록을 받을 때 휴대폰 칸을 넣어 주세요.</span>`:""}</p>
       <p class="meta">날짜: ${dates.sort().map(d=>`${+d.slice(5,7)}/${+d.slice(8)}`).join(", ")}${bad.length?` · 날짜를 못 읽은 행: ${bad.slice(0,10).join(", ")}`:""}</p>
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" value="cancel">취소</button><button type="button" class="btn" id="vu_ok" ${fresh.length||fillPh.length?"":"disabled"}>추가</button></div></form>`;
     dlg.showModal(); $("vu_ok").onclick=async()=>{ for(let i=0;i<fresh.length;i+=500){ const {error}=await sb.from("reservations").insert(fresh.slice(i,i+500)); if(error) return toast(errMsg(error)); }
       for(const f of fillPh){ const {error}=await sb.from("reservations").update({phone:f.phone}).eq("id",f.id); if(error) return toast(errMsg(error)); }
-      dlg.close(); toast(`${fresh.length}건 추가${fillPh.length?` · 폰번호 ${fillPh.length}건 채움`:""}`); st.date=dates.includes(st.date)?st.date:dates.sort()[0]; renderResv(); };
+      dlg.close(); toast(`${fresh.length}건 추가${fillPh.length?` · 핸드폰번호 ${fillPh.length}건 채움`:""}`); st.date=dates.includes(st.date)?st.date:dates.sort()[0]; renderResv(); };
   }catch(e){ toast(e.message||String(e)); } }
 
 // ── 연차관리 ──
