@@ -1650,11 +1650,13 @@ async function renderEntry(){
   const COL={f_total:"total",f_nonpay:"nonpay",f_out:"outpatient",f_inpat:"inpatient",f_surg:"surgery_cnt",f_card:"pay_card",f_cash:"pay_cash",f_free:"pay_free",f_acct:"pay_account",f_unpaid:"unpaid",f_unpaidIn:"unpaid_in",x_cash:"exp_cash",x_card:"exp_card",x_free:"exp_free",i_cash:"inc_cash",i_card:"inc_card",i_acct:"inc_account",f_note:"note"};
   const colOf=id=> COL[id] || (/^d[nra]\d/.test(id)?"doctors": /^r[vw]_/.test(id)?"resv": /^pt\d/.test(id)?"pt": /^fp\d/.test(id)?"paths": /^cx\d/.test(id)||id==="cxe"||id==="cxb"||id==="f_cashc"||/^am_/.test(id)?"extra": null);   /* 12/8: 오전 칸(am_)·뇌파도 자동 저장 */
   const dirty=new Set(); let atimer=null, saving=null, savedOnce=!!row;
-  const ptKeys=ptKeysEntry(); let ptManual=new Set((r.pt&&r.pt._m)||[]); let schedCnt=null;
+  const ptKeys=[...new Set([...ptKeysEntry(),...Object.keys(r.pt||{}).filter(k=>k!=="_m")])]; let ptManual=new Set((r.pt&&r.pt._m)||[]); let schedCnt=null;
   const buildAll=()=>{ const items={}; RESV_ITEMS.forEach((it,i)=>{ items[it]={resv:v(`rv_${i}_resv`),change:v(`rv_${i}_change`),cancel:v(`rv_${i}_cancel`)}; });
     const why={}; WHY.forEach((w,i)=>why[w]=v("rw_"+i)); const paths={}; pathsL().forEach((p,i)=>paths[p]=v("fp"+i));
     const doctors=[...document.querySelectorAll("[data-doc]")].map(el=>{ const i=el.dataset.doc; return {doctor_id:el.dataset.id?Number(el.dataset.id):null,name:el.dataset.name,new:v("dn"+i),re:v("dr"+i),amt:v("da"+i)}; }).filter(d=>d.new||d.re||d.amt);
-    const pt=Object.fromEntries(ptKeys.map((k,i)=>[k,v("pt"+i)]).filter(x=>x[1])); if(ptManual.size) pt._m=[...ptManual];
+    /* 12/8: 마감일지 칸에 없는 스케줄 치료(도수A 자보·입원·서비스충격파 등)도 같이 저장 — 예전엔 칸에 있는 것만 남기고 나머지를 지워 매출이 빠졌음 */
+    const ptOther=Object.entries(schedCnt||Object.fromEntries(Object.entries(r.pt||{}).filter(([k])=>k!=="_m"))).filter(([k,n])=>!ptKeys.includes(k)&&n);
+    const pt={...Object.fromEntries(ptOther),...Object.fromEntries(ptKeys.map((k,i)=>[k,v("pt"+i)]).filter(x=>x[1]))}; if(ptManual.size) pt._m=[...ptManual];
     const o={ total:v("f_total"), nonpay:v("f_nonpay"), outpatient:v("f_out"), inpatient:v("f_inpat"), surgery_cnt:v("f_surg"),
       pay_card:v("f_card"), pay_cash:v("f_cash"), pay_account:v("f_acct"), unpaid:v("f_unpaid"), unpaid_in:v("f_unpaidIn"),
       exp_cash:v("x_cash"), exp_card:v("x_card"), exp_free:v("x_free"), inc_cash:v("i_cash"), inc_card:v("i_card"), inc_account:v("i_acct"),
