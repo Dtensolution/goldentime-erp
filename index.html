@@ -4066,11 +4066,14 @@ async function resvUpload(file,st){ if(!file) return;
       if(!date){ bad.push(i+hi+2); return; }
       rows.push({branch_id:S.branch,resv_date:date,resv_time:time||null,chart_no:cC>=0?String(r[cC]).trim()||null:null,patient_name:String(r[cN]).trim()||null,memo:cM>=0?String(r[cM]).trim()||null:null,subject:cS>=0?String(r[cS]).trim()||null:null,doctor:cD>=0?String(r[cD]).trim()||null:null,source:"emr",...(cH>=0?{phone:String(r[cH]).trim()||null}:{})}); });
     if(!rows.length) return toast("읽은 예약이 없습니다");
+    /* 철산점: 파일에 폰번호가 없으면 예전 예약에 적힌 같은 차트번호의 번호로 채움 */
+    let PHM={}; if(RESV_PHONE_BR.includes(S.branch)){ const {data:pk}=await allRows(()=>sb.from("reservations").select("chart_no,phone,resv_date").eq("branch_id",S.branch).not("phone","is",null).order("resv_date",{ascending:false}));
+      (pk||[]).forEach(x=>{ const c=String(x.chart_no||"").trim(); if(c&&x.phone&&!PHM[c]) PHM[c]=x.phone; }); rows.forEach(r=>{ if(!r.phone&&r.chart_no&&PHM[r.chart_no]) r.phone=PHM[r.chart_no]; }); }
     const dates=[...new Set(rows.map(r=>r.resv_date))]; const {data:ex}=await sb.from("reservations").select("id,resv_date,resv_time,chart_no,patient_name,phone").eq("branch_id",S.branch).in("resv_date",dates);
     const key=r=>[r.resv_date,r.resv_time||"",r.chart_no||r.patient_name||""].join("|"); const have=new Set((ex||[]).map(key)); const fresh=rows.filter(r=>!have.has(key(r)));
     /* 이미 올린 예약에 폰번호가 비어 있으면 이번 파일의 번호로 채움 */
-    const exBy=Object.fromEntries((ex||[]).map(x=>[key(x),x])); const fillPh=cH>=0?rows.filter(r=>r.phone&&exBy[key(r)]&&!exBy[key(r)].phone).map(r=>({id:exBy[key(r)].id,phone:r.phone})):[];
-    const dlg=$("dlg"); dlg.innerHTML=`<form method="dialog"><h3 style="margin:0 0 12px">EMR 예약 올리기</h3><p>${rows.length}건을 읽었습니다. 이미 있는 ${rows.length-fresh.length}건은 건너뛰고 <b>${fresh.length}건</b>을 추가합니다.${fillPh.length?` 이미 있는 예약 중 <b>${fillPh.length}건</b>은 비어 있던 폰번호를 채웁니다.`:""}${RESV_PHONE_BR.includes(S.branch)&&cH<0?`<br><span class="meta">파일에서 폰번호(휴대폰·전화·연락처) 열을 찾지 못했습니다.</span>`:""}</p>
+    const exBy=Object.fromEntries((ex||[]).map(x=>[key(x),x])); const fillPh=RESV_PHONE_BR.includes(S.branch)?rows.filter(r=>r.phone&&exBy[key(r)]&&!exBy[key(r)].phone).map(r=>({id:exBy[key(r)].id,phone:r.phone})):[];
+    const dlg=$("dlg"); dlg.innerHTML=`<form method="dialog"><h3 style="margin:0 0 12px">EMR 예약 올리기</h3><p>${rows.length}건을 읽었습니다. 이미 있는 ${rows.length-fresh.length}건은 건너뛰고 <b>${fresh.length}건</b>을 추가합니다.${fillPh.length?` 이미 있는 예약 중 <b>${fillPh.length}건</b>은 비어 있던 폰번호를 채웁니다.`:""}${RESV_PHONE_BR.includes(S.branch)&&cH<0?`<br><span class="meta">파일에 폰번호(휴대폰·전화·연락처) 열이 없어서, 예전 예약에 적힌 같은 차트번호의 번호로만 채웁니다 (${rows.filter(r=>r.phone).length}/${rows.length}건). EMR에서 예약 목록을 받을 때 휴대폰 칸을 넣어 주세요.</span>`:""}</p>
       <p class="meta">날짜: ${dates.sort().map(d=>`${+d.slice(5,7)}/${+d.slice(8)}`).join(", ")}${bad.length?` · 날짜를 못 읽은 행: ${bad.slice(0,10).join(", ")}`:""}</p>
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" value="cancel">취소</button><button type="button" class="btn" id="vu_ok" ${fresh.length||fillPh.length?"":"disabled"}>추가</button></div></form>`;
     dlg.showModal(); $("vu_ok").onclick=async()=>{ for(let i=0;i<fresh.length;i+=500){ const {error}=await sb.from("reservations").insert(fresh.slice(i,i+500)); if(error) return toast(errMsg(error)); }
