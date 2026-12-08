@@ -840,8 +840,9 @@ const MTX_SLOT = ["gt-os","gt-cs"]; // 수기치료 시간표를 쓰는 지점 (
 const RESV_ITEMS = ["주사","진료·경과","도수","충격파"];
 const WHY = ["갑작스러운 일정","연락 안 됨","개인 사정·기타"];
 const PATHS0 = ["지인소개","네이버 블로그","네이버 지도","카카오맵","유튜브","병원 간판","이마트 광고","GTX 광고","지하철역 광고","기타"];
-const PATHS_EXTRA={"gt-os":["챗GPT"]};   /* 지점별 추가 내원경로 — 기타 앞에 (운정점 12/7) */
-const pathsL=()=>{ const x=PATHS_EXTRA[S?.branch]||[]; return x.length?[...PATHS0.slice(0,-1),...x,"기타"]:PATHS0; };
+const PATHS_EXTRA={"gt-os":["챗GPT"],"gt-cs":["마케팅"]};   /* 지점별 추가 내원경로 — 기타 앞에 (운정점 12/7 챗GPT, 철산점 12/8 마케팅) */
+const PATHS_DROP={"gt-cs":["GTX 광고"]};   /* 지점별로 뺀 내원경로 (철산점 12/8) — 예전 기록에 값이 있으면 통계에는 그대로 나옴 */
+const pathsL=()=>{ const x=PATHS_EXTRA[S?.branch]||[], dr=PATHS_DROP[S?.branch]||[]; const base=PATHS0.filter(p=>!dr.includes(p)); return x.length?[...base.slice(0,-1),...x,"기타"]:base; };
 const WD = ["일","월","화","수","목","금","토"];
 
 const S = { user:null, me:null, branches:[], branch:null, view:"dash", month:null, doctors:[] };
@@ -1594,7 +1595,8 @@ async function renderEntry(){
   const r=row||{}; const rv=r.resv||{}; const ri=rv.items||{};
   /* C-arm·근전도 칸: 0을 적으면 0으로 저장·표시 (비우면 빈칸) — 철산점 12/3 */
   const numZ=(id,label,val)=>`<div class="row"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" data-n value="${val!=null&&val!==""?won(val):""}"></div>`;
-  const num=(id,label,val)=>`<div class="row"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" data-n value="${val?won(val):""}"></div>`;
+  const Z0=new Set(ZERO_BR.includes(S.branch)?(r.extra?.z0||[]):[]);   /* 철산점: 0을 적은 칸은 0으로 보이게 (12/8) */
+  const num=(id,label,val)=>`<div class="row"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" data-n value="${val?won(val):(Z0.has(id)&&!val?"0":"")}"></div>`;
   // 저장된 원장 목록 + 현재 활성 원장 합치기
   const docRows=FX.docTotal?[{doctor_id:null,name:"전체"}]:[...docs.map(d=>({doctor_id:d.id,name:d.name}))]; if(!FX.docTotal) (r.doctors||[]).forEach(d=>{ if(!docRows.find(x=>x.name===d.name)) docRows.push({doctor_id:d.doctor_id,name:d.name}); });
   const dv=(name,k)=>{ if(FX.docTotal){ const t=(r.doctors||[]).reduce((a,x)=>a+(+x[k]||0),0); return t?won(t):""; } const f=(r.doctors||[]).find(x=>x.name===name); return f&&f[k]?won(f[k]):""; };
@@ -1654,7 +1656,7 @@ async function renderEntry(){
       pay_card:v("f_card"), pay_cash:v("f_cash"), pay_account:v("f_acct"), unpaid:v("f_unpaid"), unpaid_in:v("f_unpaidIn"),
       exp_cash:v("x_cash"), exp_card:v("x_card"), exp_free:v("x_free"), inc_cash:v("i_cash"), inc_card:v("i_card"), inc_account:v("i_acct"),
       pay_free:v("f_free"), pt, resv:{...rv,items,real:v("rv_real"),visit:v("rv_visit"),why}, doctors, paths, note:$("f_note").value.trim()||null };
-    o.extra={...(r.extra||{})}; if(AMPM_BR.includes(S.branch)){ const am={}; AMPM_F.forEach(([k])=>{ const el=$("am_"+k); const t=(el?.value||"").replace(/[^\d]/g,""); if(t!=="") am[k]=+t; }); if(Object.keys(am).length) o.extra.ampm=am; else delete o.extra.ampm; }
+    o.extra={...(r.extra||{})}; if(ZERO_BR.includes(S.branch)){ if(Z0.size) o.extra.z0=[...Z0]; else delete o.extra.z0; } if(AMPM_BR.includes(S.branch)){ const am={}; AMPM_F.forEach(([k])=>{ const el=$("am_"+k); const t=(el?.value||"").replace(/[^\d]/g,""); if(t!=="") am[k]=+t; }); if(Object.keys(am).length) o.extra.ampm=am; else delete o.extra.ampm; }
     if(CARM_ENTRY.includes(S.branch)){ const vz=id=>{ const s=($(id)?.value||"").replace(/[^\d]/g,""); return s===""?null:Number(s); };
       o.extra.carm=Object.fromEntries(CARM_KEYS.map((k,i)=>[k,vz("cx"+i)]).filter(x=>x[1]!=null)); if(vz("cxe")!=null) o.extra.emg_cnt=vz("cxe"); else { delete o.extra.emg_cnt; delete o.extra.emg; } if(FX.eeg){ if(vz("cxb")!=null) o.extra.eeg_cnt=vz("cxb"); else delete o.extra.eeg_cnt; } }
     if($("f_cashc")){ if($("f_cashc").value.trim()) o.extra.cash_count=v("f_cashc"); else delete o.extra.cash_count; }
@@ -1668,7 +1670,7 @@ async function renderEntry(){
       savedOnce=true; setAsv(`<span class="pill ok">✓ 자동 저장됨</span> ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}`);
       main.querySelectorAll(".just").forEach(el=>el.classList.remove("just")); return true; });
     return saving; }
-  const touch=(el)=>{ const c=colOf(el.id); if(!c) return; dirty.add(c); el.classList.add("just"); clearTimeout(atimer); atimer=setTimeout(()=>autosave(),1500); setAsv(`<span class="pill wait">입력 중…</span>`); };
+  const touch=(el)=>{ const c=colOf(el.id); if(!c) return; dirty.add(c); if(ZERO_BR.includes(S.branch)&&el.hasAttribute("data-n")){ const z=String(el.value).trim()==="0"; if(z!==Z0.has(el.id)){ z?Z0.add(el.id):Z0.delete(el.id); dirty.add("extra"); } } el.classList.add("just"); clearTimeout(atimer); atimer=setTimeout(()=>autosave(),1500); setAsv(`<span class="pill wait">입력 중…</span>`); };
   main.querySelectorAll("[data-n]").forEach(el=>{ el.addEventListener("input",()=>{ fmt(el); calc(); if(/^pt\d/.test(el.id)) { ptManual.add(ptKeys[+el.id.slice(2)]); ptHint(); } touch(el); }); el.addEventListener("change",()=>{ if(dirty.size) autosave(); }); });
   $("f_note").addEventListener("input",()=>touch($("f_note"))); $("f_note").addEventListener("change",()=>{ if(dirty.size) autosave(); });
   window.__entryFlush=()=>dirty.size?autosave():null;
@@ -3154,7 +3156,8 @@ function docTabEditor(doc,reload,tab){ const v=$("dv"); const P=mdTabParts(doc.b
 const OT_KINDS=["연장","점심","저녁","공휴일","야간"];
 const OT_LUNCH=[780,840]; // 점심 13:00~14:00 — 이 시간을 통째로 지나는 근무는 1시간을 뺀다 (구분 "점심"은 빼지 않음)
 const fmtMin=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
-const OT_DEC_BR=["gt-os"];   /* 연장근무 시간: 5시간 30분 → 5.50시간 (운정점 12/2) */
+const OT_DEC_BR=["gt-os"];
+const ZERO_BR=["gt-cs"];   /* 마감일지 숫자 칸에 0을 적으면 0이 보이게 (철산점 12/8) */   /* 연장근무 시간: 5시간 30분 → 5.50시간 (운정점 12/2) */
 const hm=m=>{ if(OT_DEC_BR.includes(S.branch)) return `${((m||0)/60).toFixed(2)}시간`; m=Math.round(m||0); const h=Math.floor(m/60), r=m%60; return h?`${h}시간${r?` ${r}분`:""}`:`${r}분`; };
 const toMin=s=>{ const t=String(s||"").match(/^(\d{1,2}):?(\d{2})$/); return t?(+t[1])*60+(+t[2]):null; };
 const minTxt=m=>m==null?"":`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
