@@ -822,6 +822,7 @@ async function applySurgReg(rows){ const c=SURG_REG[S.branch]; S.surgSrc=null; i
   const n={}; (res.data||[]).forEach(x=>{ if(x.row_date) n[x.row_date]=(n[x.row_date]||0)+1; }); rows.forEach(r=>r.surgery_cnt=n[r.close_date]||0); S.surgSrc={ok:true,n:(res.data||[]).length}; return true; }   // 전광판 표: 수술 옆에 C-arm(블럭)·근전도 건수 (방사선사 C-arm 기록 · 근전도 스케줄)
 const PARTS_BR = ["gt-cs"];         // 부위별 통계 (EMR 환자별 소모통계 업로드)       // 전광판 표: 도수·충격파 금액 칸
 const RESV_CNT_BR = ["gt-cs"];     // 예약관리: 내원횟수 칸
+const RESV_XLSX_BR = ["gt-cs"];    // 예약관리: 엑셀로 받기 (철산점 12/8)
 const RESV_PHONE_BR = ["gt-cs"];   // 예약관리: 환자 폰번호 칸 + 엑셀 올리기에서 읽기 (철산점 12/8)
 const RESV_2000_BR = ["gt-cs"];
 const SCHED_SEED = {"gt-cs":{pt:[{name:"도수13", minutes:60, after:"도수A"}]}};   // 스케줄 치료 항목 한 번 만들기 (3등급 이상이 그 스케줄을 열 때)
@@ -3930,7 +3931,7 @@ async function renderResv(keep){
           <div class="seg" role="group" aria-label="보기"><button data-rvm="day" aria-pressed="true">일별</button><button data-rvm="month" aria-pressed="false">월별 통계</button></div>
           <div class="monthnav"><button class="btn ghost sm" id="vp" aria-label="전날">◀</button><button class="btn ghost sm" id="vt">오늘</button><button class="btn ghost sm" id="vn" aria-label="다음날">▶</button></div>
           <input type="date" id="vd" value="${st.date}" style="height:30px;padding:0 6px" aria-label="날짜">
-          <button class="btn sm" id="vup">EMR 엑셀 올리기</button><input type="file" id="vf" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost sm" id="vdel" title="잘못 올린 예약을 기간으로 한꺼번에 지웁니다" style="color:var(--bad)">🗑 일괄 삭제</button><button class="btn ghost sm" id="vrf" title="다른 분이 체크한 내원 여부를 바로 불러옵니다 (화면 위치 그대로)">↻ 새로고침</button></div></div>
+          <button class="btn sm" id="vup">EMR 엑셀 올리기</button><input type="file" id="vf" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost sm" id="vdel" title="잘못 올린 예약을 기간으로 한꺼번에 지웁니다" style="color:var(--bad)">🗑 일괄 삭제</button><button class="btn ghost sm" id="vrf" title="다른 분이 체크한 내원 여부를 바로 불러옵니다 (화면 위치 그대로)">↻ 새로고침</button>${RESV_XLSX_BR.includes(S.branch)?`<button class="btn ghost sm" id="vxl" title="내원 여부를 체크한 예약을 엑셀로 받습니다">📥 엑셀로 받기</button>`:""}</div></div>
       <section class="kpis">
         <div class="kpi lead"><span class="k">${rvLab()}</span><span class="v num">${real?(c("내원")/real*100).toFixed(1):"–"}<small>%</small></span><span class="d">내원 ${c("내원")} / ${RESV_VISIT_BR.includes(S.branch)?"전체 예약":"실예약"} ${real}</span></div>
         <div class="kpi"><span class="k">전체 예약</span><span class="v num">${all.length}</span><span class="d">확인 전 ${none}</span></div>
@@ -3962,6 +3963,7 @@ async function renderResv(keep){
     if(kp){ window.scrollTo(0,kp.y); main.querySelectorAll(".tbl-box").forEach((x,i)=>{ if(kp.b[i]!=null) x.scrollTop=kp.b[i]; }); }
     $("vrf").onclick=()=>{ $("vrf").disabled=true; renderResv(true).then(()=>toast("최신 예약으로 새로고침했습니다")); };
     $("vup").onclick=()=>$("vf").click(); $("vf").onchange=()=>resvUpload($("vf").files[0],st);
+    if($("vxl")) $("vxl").onclick=()=>resvExport(st.date);
     $("vdel").onclick=()=>resvBulkDelete(st);
   } else {
     const R=monthRange(st.month);
@@ -4027,6 +4029,27 @@ async function resvBulkDelete(st){
     const bak=found.slice(); toast(`예약 ${bak.length}건을 삭제했습니다`); renderResv(true);
     dlg.innerHTML=`<form method="dialog"><h3 style="margin:0 0 10px">${bak.length}건 삭제했습니다</h3><p class="meta">잘못 지웠다면 이 창을 닫기 전에 되살릴 수 있습니다.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" id="bd_undo">↶ 되살리기</button><button class="btn" value="cancel">닫기</button></div></form>`;
     $("bd_undo").onclick=async()=>{ $("bd_undo").disabled=true; for(let i=0;i<bak.length;i+=500){ const {error}=await sb.from("reservations").insert(bak.slice(i,i+500)); if(error){ toast("되살리기 실패: "+errMsg(error)); $("bd_undo").disabled=false; return; } } dlg.close(); toast(`${bak.length}건 되살렸습니다`); renderResv(true); }; };
+}
+/* 예약관리 → 엑셀 받기 (철산점 12/8): 기간·내원 여부로 골라서, 내원 여부·사유까지 */
+async function resvExport(d0){ const dlg=$("dlg"); const PH=RESV_PHONE_BR.includes(S.branch), CNT=RESV_CNT_BR.includes(S.branch);
+  dlg.innerHTML=`<form method="dialog" style="min-width:min(420px,92vw)"><h3 style="margin:0 0 12px">예약 엑셀로 받기</h3>
+    <div class="field"><label>기간</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="vx_f" value="${d0}"> ~ <input type="date" id="vx_t" value="${d0}"></div></div>
+    <div class="field"><label>내원 여부</label><div style="display:flex;gap:10px;flex-wrap:wrap">${[["all","전체"],["done","체크한 것만"],["내원","내원"],["변경","변경"],["취소","취소·노쇼"],["none","미체크"]].map(([v,l],i)=>`<label style="display:inline-flex;gap:4px;align-items:center"><input type="radio" name="vx_s" value="${v}" ${i===0?"checked":""}>${l}</label>`).join("")}</div></div>
+    <p class="meta" id="vx_n"></p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" value="cancel">닫기</button><button type="button" class="btn" id="vx_ok">📥 받기</button></div></form>`;
+  dlg.showModal();
+  $("vx_ok").onclick=async()=>{ let f=$("vx_f").value, t=$("vx_t").value; if(!f||!t) return ($("vx_n").textContent="기간을 고르세요"); if(f>t) [f,t]=[t,f]; const sel=dlg.querySelector("[name=vx_s]:checked").value;
+    const b=$("vx_ok"); b.disabled=true; b.textContent="만드는 중…";
+    const {data,error}=await allRows(()=>sb.from("reservations").select("*").eq("branch_id",S.branch).gte("resv_date",f).lte("resv_date",t).order("resv_date").order("resv_time").order("id"));
+    b.disabled=false; b.textContent="📥 받기"; if(error) return ($("vx_n").textContent=errMsg(error));
+    const L=(data||[]).filter(r=>sel==="all"||(sel==="done"?!!r.visit:sel==="none"?!r.visit:r.visit===sel)); if(!L.length) return ($("vx_n").textContent="해당하는 예약이 없습니다");
+    const vl=v=>v==="취소"?"취소·노쇼":(v||"");
+    const head=["날짜","시간","차트번호","환자명",...(PH?["폰번호"]:[]),...(CNT?["내원횟수"]:[]),"주치의","예약메모","내원 여부","사유","비고"];
+    const rows=L.map(r=>[r.resv_date,r.resv_time||"",r.chart_no||"",r.patient_name||"",...(PH?[r.phone||""]:[]),...(CNT?[r.visit_cnt||""]:[]),r.doctor||"",r.memo||"",vl(r.visit),r.reason||"",r.note||""]);
+    const days=[...new Set(L.map(r=>r.resv_date))]; const sum=[["날짜","예약","내원","변경","취소·노쇼","미체크"],...days.map(d=>{ const D=L.filter(r=>r.resv_date===d); return [d,D.length,D.filter(r=>r.visit==="내원").length,D.filter(r=>r.visit==="변경").length,D.filter(r=>r.visit==="취소").length,D.filter(r=>!r.visit).length]; })];
+    if(days.length>1) sum.push(["합계",L.length,L.filter(r=>r.visit==="내원").length,L.filter(r=>r.visit==="변경").length,L.filter(r=>r.visit==="취소").length,L.filter(r=>!r.visit).length]);
+    try{ const X=await loadXLSX(); const wb=X.utils.book_new(); const ws=X.utils.aoa_to_sheet([head,...rows]); ws["!cols"]=head.map((h,i)=>({wch:Math.min(40,Math.max(h.length*2+2,...rows.map(r=>String(r[i]??"").length*1.6+2)))})); X.utils.book_append_sheet(wb,ws,"예약");
+      X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(sum),"날짜별 요약");
+      X.writeFile(wb,`예약_${f===t?f:f+"~"+t}${sel==="all"?"":"_"+({done:"체크",none:"미체크",취소:"취소노쇼"}[sel]||sel)}.xlsx`); dlg.close(); toast(`${L.length}건을 엑셀로 받았습니다`); }catch(e){ $("vx_n").textContent=errMsg(e); } };
 }
 async function resvUpload(file,st){ if(!file) return;
   try{ const X=await loadXLSX(); const wb=X.read(await file.arrayBuffer(),{cellDates:true}); const aoa=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
