@@ -822,7 +822,7 @@ async function applySurgReg(rows){ const c=SURG_REG[S.branch]; S.surgSrc=null; i
   const n={}; (res.data||[]).forEach(x=>{ if(x.row_date) n[x.row_date]=(n[x.row_date]||0)+1; }); rows.forEach(r=>r.surgery_cnt=n[r.close_date]||0); S.surgSrc={ok:true,n:(res.data||[]).length}; return true; }   // 전광판 표: 수술 옆에 C-arm(블럭)·근전도 건수 (방사선사 C-arm 기록 · 근전도 스케줄)
 const PARTS_BR = ["gt-cs"];         // 부위별 통계 (EMR 환자별 소모통계 업로드)       // 전광판 표: 도수·충격파 금액 칸
 const RESV_CNT_BR = ["gt-cs"];     // 예약관리: 내원횟수 칸
-const RESV_XLSX_BR = ["gt-cs"];    // 예약관리: 엑셀로 받기 (철산점 12/8)
+const RESV_XLSX_BR = ["gt-cs"];    // 예약관리: 엑셀로 받기 (철산점 12/8, 경로당 12/9)
 const RESV_PHONE_BR = ["gt-cs"];   // 예약관리: 환자 폰번호 칸 + 엑셀 올리기에서 읽기 (철산점 12/8)
 const RESV_2000_BR = ["gt-cs"];
 const SCHED_SEED = {"gt-cs":{pt:[{name:"도수13", minutes:60, after:"도수A"}]}};   // 스케줄 치료 항목 한 번 만들기 (3등급 이상이 그 스케줄을 열 때)
@@ -844,7 +844,7 @@ const WHY = ["갑작스러운 일정","연락 안 됨","개인 사정·기타"];
 const PATHS0 = ["지인소개","네이버 블로그","네이버 지도","카카오맵","유튜브","병원 간판","이마트 광고","GTX 광고","지하철역 광고","기타"];
 const PATHS_EXTRA={"gt-os":["챗GPT"]};   /* 지점별 추가 내원경로 — 기타 앞에 (운정점 12/7 챗GPT) */
 const PATHS_DROP={};
-const PATHS_BR={"gt-cs":["외부간판","인터넷","지인소개","물티슈","아파트전단지","이마트","지하철","기타"]};   /* 지점 전용 내원경로 목록 (철산점 12/8) — 예전 기록의 다른 이름은 통계에 그대로 나옴 */
+const PATHS_BR={"gt-cs":["외부간판","인터넷","지인소개","물티슈","아파트전단지","이마트","지하철","경로당","기타"]};   /* 지점 전용 내원경로 목록 (철산점 12/8) — 예전 기록의 다른 이름은 통계에 그대로 나옴 */
 const pathsL=()=>{ if(PATHS_BR[S?.branch]) return PATHS_BR[S.branch]; const x=PATHS_EXTRA[S?.branch]||[], dr=PATHS_DROP[S?.branch]||[]; const base=PATHS0.filter(p=>!dr.includes(p)); return x.length?[...base.slice(0,-1),...x,"기타"]:base; };
 const WD = ["일","월","화","수","목","금","토"];
 
