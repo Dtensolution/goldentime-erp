@@ -543,6 +543,11 @@ table.resv tr.v-x td{color:var(--muted)}
 table.resv tr.v-x td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 table.resv tr.v-b td:first-child{box-shadow:inset 3px 0 0 var(--navy)}
 table.resv thead th{position:sticky;top:0;z-index:2}
+.rvcall{background:#ffe3e3;border:2px solid #d40000;color:#b00000;font-weight:800;border-radius:8px;padding:8px 12px;margin:8px}
+table.resv tr.callneed td{background:#fff0f0!important} table.resv tr.callneed td:first-child{border-left:4px solid #d40000}
+table.resv .callb{display:inline-block;margin-left:6px;background:#d40000;color:#fff;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.callok{border:1px solid #1f8a4c;background:#fff;color:#1f8a4c;border-radius:5px;font-weight:900;font-size:12px;line-height:1;padding:2px 5px;margin-left:4px;cursor:pointer} .callok:hover{background:#1f8a4c;color:#fff}
+.rvother{color:#1f7a3f;font-weight:700} .rvoff{margin-left:4px;border:1px solid #d9a0a0;background:#fff;color:#b00020;border-radius:4px;font-size:11px;padding:0 5px;cursor:pointer} .rvoff:hover{background:#ffecec}
 
 .sc-body.half{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--ink) 22%,var(--line)) 0 1px,transparent 1px 108px),repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 54px)}
 .ap.one{flex-direction:row;align-items:center;gap:4px;padding:0 4px;line-height:1}
@@ -822,7 +827,9 @@ async function applySurgReg(rows){ const c=SURG_REG[S.branch]; S.surgSrc=null; i
   const n={}; (res.data||[]).forEach(x=>{ if(x.row_date) n[x.row_date]=(n[x.row_date]||0)+1; }); rows.forEach(r=>r.surgery_cnt=n[r.close_date]||0); S.surgSrc={ok:true,n:(res.data||[]).length}; return true; }   // 전광판 표: 수술 옆에 C-arm(블럭)·근전도 건수 (방사선사 C-arm 기록 · 근전도 스케줄)
 const PARTS_BR = ["gt-cs"];         // 부위별 통계 (EMR 환자별 소모통계 업로드)       // 전광판 표: 도수·충격파 금액 칸
 const RESV_CNT_BR = ["gt-cs"];     // 예약관리: 내원횟수 칸
-const RESV_XLSX_BR = ["gt-cs"];    // 예약관리: 엑셀로 받기 (철산점 12/8, 경로당 12/9)
+const RESV_XLSX_BR = ["gt-cs"];    // 예약관리: 엑셀로 받기 (철산점 12/8)
+const RESV_CALL_BR = ["gt-os"];   // 예약관리: 오늘 예약 시간 10분 지나도 내원 체크 없으면 빨간 줄 + 📞 전화 필요 (운정점 12/9, 바로튼튼과 같게)
+const RV_OTHER="🕒 당일 다른 시간 내원";
 const RESV_PHONE_BR = ["gt-cs"];   // 예약관리: 환자 폰번호 칸 + 엑셀 올리기에서 읽기 (철산점 12/8)
 const RESV_2000_BR = ["gt-cs"];
 const SCHED_SEED = {"gt-cs":{pt:[{name:"도수13", minutes:60, after:"도수A"}]}};   // 스케줄 치료 항목 한 번 만들기 (3등급 이상이 그 스케줄을 열 때)
@@ -844,7 +851,7 @@ const WHY = ["갑작스러운 일정","연락 안 됨","개인 사정·기타"];
 const PATHS0 = ["지인소개","네이버 블로그","네이버 지도","카카오맵","유튜브","병원 간판","이마트 광고","GTX 광고","지하철역 광고","기타"];
 const PATHS_EXTRA={"gt-os":["챗GPT"]};   /* 지점별 추가 내원경로 — 기타 앞에 (운정점 12/7 챗GPT) */
 const PATHS_DROP={};
-const PATHS_BR={"gt-cs":["외부간판","인터넷","지인소개","물티슈","아파트전단지","이마트","지하철","경로당","기타"]};   /* 지점 전용 내원경로 목록 (철산점 12/8) — 예전 기록의 다른 이름은 통계에 그대로 나옴 */
+const PATHS_BR={"gt-cs":["외부간판","인터넷","지인소개","물티슈","아파트전단지","이마트","지하철","경로당","기타"]};   /* 지점 전용 내원경로 목록 (철산점 12/8, 경로당 12/9) — 예전 기록의 다른 이름은 통계에 그대로 나옴 */
 const pathsL=()=>{ if(PATHS_BR[S?.branch]) return PATHS_BR[S.branch]; const x=PATHS_EXTRA[S?.branch]||[], dr=PATHS_DROP[S?.branch]||[]; const base=PATHS0.filter(p=>!dr.includes(p)); return x.length?[...base.slice(0,-1),...x,"기타"]:base; };
 const WD = ["일","월","화","수","목","금","토"];
 
@@ -3943,10 +3950,10 @@ async function renderResv(keep){
       </section>
       <div class="sh-tools"><div class="chips">${["전체","확인 전",...VISITS,...(F2K?["미내원 2000~"]:[])].map(k=>`<button class="fchip" data-vf="${k}" aria-pressed="${st.f===k}" ${k==="미내원 2000~"?`title="내원하지 않은 예약 중 차트번호 2000번 이후만"`:""}>${k==="미내원 2000~"?`미내원 · 차트 2000번~ <small>${all.filter(is2k).length}</small>`:k}</button>`).join("")}</div>
         <div style="display:flex;gap:8px"><input id="vq" placeholder="차트번호·이름·메모" value="${esc(st.q)}" style="height:32px;padding:0 10px;width:170px"><button class="btn ghost sm" id="vadd">+ 예약 추가</button></div></div>
-      <section class="panel" style="padding:0"><div class="tbl-box" style="max-height:calc(100vh - 330px)"><table class="resv"><thead><tr><th>시간</th><th>차트</th><th>환자명</th>${PH?"<th>핸드폰번호</th>":""}${CNT?"<th>내원횟수</th>":""}<th>주치의</th><th>예약메모</th><th>내원 여부</th><th>사유·비고</th><th></th></tr></thead><tbody>
-        ${list.map(r=>`<tr data-v="${r.id}" class="${r.visit==="내원"?"v-ok":r.visit==="취소"?"v-x":r.visit==="변경"?"v-b":""}"><td class="num">${esc(r.resv_time||"")}</td><td class="num">${esc(r.chart_no||"")}</td><td><b>${esc(r.patient_name||"")}</b></td>${PH?`<td class="num" style="white-space:nowrap">${r.phone?`<a href="tel:${esc(String(r.phone).replace(/[^\d+]/g,""))}">${esc(r.phone)}</a>`:""}</td>`:""}${CNT?`<td><input data-vcnt="${r.id}" value="${esc(r.visit_cnt||"")}" placeholder="회" inputmode="numeric" style="height:28px;width:64px;padding:0 6px;text-align:right" title="내원횟수 (적고 Enter 또는 다른 칸 누르면 저장)"></td>`:""}<td>${esc(r.doctor||"")}</td><td>${esc(r.memo||"")}</td>
+      <section class="panel" style="padding:0"><div class="tbl-box" style="max-height:calc(100vh - 330px)">${RESV_CALL_BR.includes(S.branch)?`<div class="rvcall" id="rvcall" hidden></div>`:""}<table class="resv"><thead><tr><th>시간</th><th>차트</th><th>환자명</th>${PH?"<th>핸드폰번호</th>":""}${CNT?"<th>내원횟수</th>":""}<th>주치의</th><th>예약메모</th><th>내원 여부</th><th>사유·비고</th><th></th></tr></thead><tbody>
+        ${list.map(r=>`<tr data-v="${r.id}" data-rt="${esc(r.resv_time||"")}" class="${r.visit==="내원"?"v-ok":r.visit==="취소"?"v-x":r.visit==="변경"?"v-b":""}"><td class="num">${esc(r.resv_time||"")}</td><td class="num">${esc(r.chart_no||"")}</td><td><b>${esc(r.patient_name||"")}</b></td>${PH?`<td class="num" style="white-space:nowrap">${r.phone?`<a href="tel:${esc(String(r.phone).replace(/[^\d+]/g,""))}">${esc(r.phone)}</a>`:""}</td>`:""}${CNT?`<td><input data-vcnt="${r.id}" value="${esc(r.visit_cnt||"")}" placeholder="회" inputmode="numeric" style="height:28px;width:64px;padding:0 6px;text-align:right" title="내원횟수 (적고 Enter 또는 다른 칸 누르면 저장)"></td>`:""}<td>${esc(r.doctor||"")}</td><td>${esc(r.memo||"")}</td>
           <td><div class="vbtns">${VISITS.map(k=>`<button class="vb ${k}" data-vs="${k}" aria-pressed="${r.visit===k}">${k==="취소"?"취소·노쇼":k}</button>`).join("")}</div></td>
-          <td>${r.visit==="취소"||r.visit==="변경"?`<select data-vw="${r.id}" style="height:28px;max-width:150px"><option value="">사유 선택</option>${RESV_WHY.map(w=>`<option ${r.reason===w?"selected":""}>${w}</option>`).join("")}${r.reason&&!RESV_WHY.includes(r.reason)?`<option selected>${esc(r.reason)}</option>`:""}</select>`:""}${r.note?` <small class="meta">${esc(r.note)}</small>`:""}</td>
+          <td>${r.visit==="취소"||r.visit==="변경"?`<select data-vw="${r.id}" style="height:28px;max-width:150px"><option value="">사유 선택</option>${RESV_WHY.map(w=>`<option ${r.reason===w?"selected":""}>${w}</option>`).join("")}${r.reason&&!RESV_WHY.includes(r.reason)?`<option selected>${esc(r.reason)}</option>`:""}</select>`:""}${r.note?(String(r.note).includes(RV_OTHER)?` <small class="rvother">${esc(r.note)}</small><button type="button" class="rvoff" data-voff="${r.id}" title="당일 다른 시간 내원 체크를 풀고 내원 확인 전으로 되돌립니다">✕ 해제</button>`:` <small class="meta">${esc(r.note)}</small>`):""}</td>
           <td style="white-space:nowrap"><button class="nmbtn" data-ve="${r.id}" aria-label="수정" title="수정">⋯</button> <button class="btn ghost sm rdel" data-vx="${r.id}" title="삭제">삭제</button></td></tr>`).join("")||`<tr><td colspan="${(CNT?9:8)+(PH?1:0)}" class="empty">이 날 예약이 없습니다. EMR 예약 목록 엑셀을 올려주세요.</td></tr>`}
       </tbody></table></div></section></div>`;
     const go=n=>{ st.date=addDays(st.date,n); renderResv(); };
@@ -3955,7 +3962,20 @@ async function renderResv(keep){
     document.querySelectorAll("[data-vcnt]").forEach(i=>{ i.onkeydown=e=>{ if(e.key==="Enter") i.blur(); }; i.onchange=async()=>{ const {error}=await sb.from("reservations").update({visit_cnt:i.value.trim()||null}).eq("id",i.dataset.vcnt); if(error) toast(errMsg(error)); else toast("내원횟수 저장"); }; });
     bindSearch("vq",v=>{ st.q=v; return renderResv(); });
     document.querySelectorAll("[data-vs]").forEach(b=>b.onclick=async()=>{ const tr=b.closest("tr"), id=+tr.dataset.v; const r=all.find(x=>x.id===id); const v=r.visit===b.dataset.vs?null:b.dataset.vs;
-      const {error}=await sb.from("reservations").update({visit:v,reason:v==="내원"||!v?null:r.reason}).eq("id",id); if(error) return toast(errMsg(error)); renderResv(true); });
+      const up={visit:v,reason:v==="내원"||!v?null:r.reason}; if(v!=="내원"&&String(r.note||"").includes(RV_OTHER)) up.note=String(r.note).replace(RV_OTHER,"").replace(/^\s*·\s*/,"").trim()||null;
+      const {error}=await sb.from("reservations").update(up).eq("id",id); if(error) return toast(errMsg(error)); renderResv(true); });
+    /* 운정점 12/9: 오늘 예약 시간 10분이 지났는데 내원 체크가 없으면 빨간 줄 + "📞 전화 필요" (1분마다 다시 봄) · ✔ = 당일 다른 시간 내원 */
+    if(RESV_CALL_BR.includes(S.branch)&&st.date===kstToday()){ const tb=main.querySelector("table.resv tbody"); const mark=()=>{ if(!tb||!tb.isConnected){ clearInterval(window.__rvNow); return; } const k=new Date(Date.now()+9*3600e3), now=k.getUTCHours()*60+k.getUTCMinutes(); let n=0;
+        tb.querySelectorAll("tr[data-rt]").forEach(tr=>{ const r=all.find(y=>String(y.id)===tr.dataset.v); const m=String(tr.dataset.rt||"").match(/(\d{1,2}):(\d{2})/); const late=!!(r&&!r.visit&&m&&now>=+m[1]*60+ +m[2]+10); tr.classList.toggle("callneed",late); if(late) n++;
+          let bd=tr.querySelector(".callb"); if(late&&!bd){ bd=document.createElement("span"); bd.className="callb"; bd.innerHTML=`📞 전화 필요 <button type="button" class="callok" data-vok="${tr.dataset.v}" title="당일 다른 시간에 내원 — 누르면 내원으로 체크되고 전화 필요가 사라집니다" aria-label="당일 다른 시간 내원">✔</button>`; tr.children[2]?.appendChild(bd); } else if(!late&&bd) bd.remove(); });
+        const al=$("rvcall"); if(al){ al.hidden=!n; al.innerHTML=`📞 예약 시간 10분이 지났는데 아직 안 오신 분 <b>${n}명</b> — 전화가 필요합니다`; } };
+      clearInterval(window.__rvNow); mark(); window.__rvNow=setInterval(mark,60000);
+      if(tb) tb.addEventListener("click",async e=>{ const b=e.target.closest("[data-vok]"); if(!b) return; e.stopPropagation(); const id=+b.dataset.vok; const r=all.find(x=>x.id===id); if(!r) return; b.disabled=true;
+        const note=[RV_OTHER,String(r.note||"").replace(RV_OTHER,"").replace(/^\s*·\s*/,"").trim()].filter(Boolean).join(" · ");
+        const {error}=await sb.from("reservations").update({visit:"내원",reason:null,note}).eq("id",id); if(error){ b.disabled=false; return toast(errMsg(error)); } toast("당일 다른 시간 내원으로 체크했습니다"); renderResv(true); }); }
+    document.querySelectorAll("[data-voff]").forEach(b=>b.onclick=async e=>{ e.stopPropagation(); const id=+b.dataset.voff; const r=all.find(x=>x.id===id); if(!r) return; b.disabled=true;
+      const note=String(r.note||"").replace(RV_OTHER,"").replace(/^\s*·\s*/,"").trim()||null;
+      const {error}=await sb.from("reservations").update({visit:null,reason:null,note}).eq("id",id); if(error){ b.disabled=false; return toast(errMsg(error)); } toast("당일 다른 시간 내원 체크를 풀었습니다"); renderResv(true); });
     document.querySelectorAll("[data-vw]").forEach(s=>s.onchange=async()=>{ const {error}=await sb.from("reservations").update({reason:s.value||null}).eq("id",s.dataset.vw); if(error) toast(errMsg(error)); else toast("사유 저장"); });
     document.querySelectorAll("[data-vm]").forEach(b=>b.onclick=()=>{});
     $("vadd").onclick=()=>resvDialog(null,st.date,()=>renderResv());
