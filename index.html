@@ -3967,7 +3967,7 @@ async function renderResv(keep){
     /* 운정점 12/9: 오늘 예약 시간 10분이 지났는데 내원 체크가 없으면 빨간 줄 + "📞 전화 필요" (1분마다 다시 봄) · ✔ = 당일 다른 시간 내원 */
     if(RESV_CALL_BR.includes(S.branch)&&st.date===kstToday()){ const tb=main.querySelector("table.resv tbody"); const mark=()=>{ if(!tb||!tb.isConnected){ clearInterval(window.__rvNow); return; } const k=new Date(Date.now()+9*3600e3), now=k.getUTCHours()*60+k.getUTCMinutes(); let n=0;
         tb.querySelectorAll("tr[data-rt]").forEach(tr=>{ const r=all.find(y=>String(y.id)===tr.dataset.v); const m=String(tr.dataset.rt||"").match(/(\d{1,2}):(\d{2})/); const late=!!(r&&!r.visit&&m&&now>=+m[1]*60+ +m[2]+10); tr.classList.toggle("callneed",late); if(late) n++;
-          let bd=tr.querySelector(".callb"); if(late&&!bd){ bd=document.createElement("span"); bd.className="callb"; bd.innerHTML=`📞 전화 필요 <button type="button" class="callok" data-vok="${tr.dataset.v}" title="당일 다른 시간에 내원 — 누르면 내원으로 체크되고 전화 필요가 사라집니다" aria-label="당일 다른 시간 내원">✔</button>`; tr.children[2]?.appendChild(bd); } else if(!late&&bd) bd.remove(); });
+          /* 12/11: 이름 옆 "📞 전화 필요" 표시는 뺌 — 빨간 줄 + 위 안내만 */ });
         const al=$("rvcall"); if(al){ al.hidden=!n; al.innerHTML=`📞 예약 시간 10분이 지났는데 아직 안 오신 분 <b>${n}명</b> — 전화가 필요합니다`; } };
       clearInterval(window.__rvNow); mark(); window.__rvNow=setInterval(mark,60000);
       if(tb) tb.addEventListener("click",async e=>{ const b=e.target.closest("[data-vok]"); if(!b) return; e.stopPropagation(); const id=+b.dataset.vok; const r=all.find(x=>x.id===id); if(!r) return; b.disabled=true;
