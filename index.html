@@ -687,6 +687,21 @@ table.reg td.rpend,table.reg td.rpend0{background:#fff6c7!important}.rsavebar{di
 .doc-ordw.dragging{opacity:.4}.doc-ordw.over{box-shadow:inset 0 3px 0 #2a6fdb}.doc-ordw.under{box-shadow:inset 0 -3px 0 #2a6fdb}
 .dir td.emerg{width:230px;white-space:nowrap}
 /* 일정 달력 */
+.tcwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}@media(max-width:1100px){.tcwrap{grid-template-columns:1fr}}
+.tcmemo{position:sticky;top:12px;background:#fdfaf0;border:1px solid #ecdfb8;border-radius:12px;padding:12px 12px 8px;max-height:calc(100vh - 90px);display:flex;flex-direction:column}
+.tmtop{display:flex;justify-content:space-between;align-items:baseline}.tmtop h3{margin:0 0 8px;font-size:15px}
+.tmadd{display:flex;gap:6px;margin-bottom:8px}.tmadd input{flex:1;min-width:0;height:32px;padding:0 8px}
+.tmlist{overflow:auto;flex:1;min-height:120px}
+.tmr{display:flex;align-items:flex-start;gap:6px;padding:3px 2px;border-radius:6px;position:relative}.tmr:hover{background:rgba(0,0,0,.04)}
+.tmr.head{margin-top:10px;border-bottom:1px solid #e6d9b0}.tmr.head .tmt{font-weight:700;color:var(--navy)}
+.tmh{cursor:grab;color:#b8a77a;font-size:13px;padding-top:2px;user-select:none;opacity:0}.tmr:hover .tmh{opacity:1}
+.tmc{margin-top:4px;width:16px;height:16px;flex:none;cursor:pointer;accent-color:var(--accent)}
+.tmt{flex:1;min-width:0;font-size:13.5px;line-height:1.5;outline:none;word-break:break-all;padding:1px 2px;border-radius:4px}.tmt:focus{background:#fff;box-shadow:0 0 0 1px var(--accent)}
+.tmr.done .tmt{text-decoration:line-through;color:var(--muted)}
+.tmcal{font-size:12px;padding-top:2px}
+.tmx{all:unset;cursor:pointer;color:var(--muted);font-size:12px;padding:1px 4px;opacity:0}.tmr:hover .tmx,.tmx.sure{opacity:1}.tmx.sure{color:var(--bad);font-weight:700}
+.tmr.drag{opacity:.4}.tmr.dropup{box-shadow:0 -2px 0 var(--accent)}.tmr.dropdn{box-shadow:0 2px 0 var(--accent)}
+.tmtip{font-size:11.5px;margin:8px 0 0;line-height:1.5}
 .tcgrid{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .tchd{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg);font-size:12.5px;color:var(--muted);text-align:center}.tchd div{padding:6px 0}.tchd .sun{color:#d43c3c}.tchd .sat{color:#2f6fd6}
 .tcbody{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -4162,18 +4177,19 @@ async function renderTcal(){
   main.innerHTML=`<div class="wrap">
     <div class="page-h"><div><h2>📅 일정 달력</h2><div class="meta">${esc(S.branches.find(b=>b.id===S.branch)?.name||"")} · 등록된 3명만 보입니다 · 날짜 칸을 누르면 새 일정 · 일정을 끌어 다른 날로 옮기기</div></div>
       <div style="display:flex;gap:8px;align-items:center"><div class="monthnav"><button class="btn ghost sm" id="tcp" aria-label="이전 달">◀</button><button class="btn ghost sm" id="tct">오늘</button><button class="btn ghost sm" id="tcn" aria-label="다음 달">▶</button></div><b class="num" style="font-size:18px">${R.y}년 ${R.m}월</b><button class="btn sm" id="tcadd">+ 새 일정</button></div></div>
-    <div class="tcgrid"><div class="tchd">${WD.map((w,i)=>`<div class="${i===0?"sun":i===6?"sat":""}">${w}</div>`).join("")}</div>
+    <div class="tcwrap"><div class="tcmain"><div class="tcgrid"><div class="tchd">${WD.map((w,i)=>`<div class="${i===0?"sun":i===6?"sat":""}">${w}</div>`).join("")}</div>
       <div class="tcbody">${days.slice(0,last).map(d=>{ const w=new Date(d+"T00:00:00Z").getUTCDay(); const L=on(d);
         return `<div class="tcd${d.slice(0,7)!==st.ym?" out":""}${d===today?" today":""}${w===0||w===6?" we":""}" data-td="${d}"><div class="tcn${w===0?" sun":w===6?" sat":""}">${+d.slice(8)===1?`${+d.slice(5,7)}월 1일`:+d.slice(8)}</div>${L.slice(0,4).map(e=>chip(e,d)).join("")}${L.length>4?`<button class="tcmore" data-tmore="${d}">+${L.length-4}개 더</button>`:""}</div>`; }).join("")}</div></div>
     <section class="panel" style="margin-top:14px"><h3>다가오는 일정 <span>완료 전 · ${up.length}건</span></h3>
       ${up.length?`<table class="tctbl"><thead><tr><th>D-day</th><th>날짜</th><th>일정</th><th>분류</th><th>상태</th><th>메모</th></tr></thead><tbody>${up.map(e=>{ const n=dd(e.start_date); const [t,c]=tcTag(e.tag);
-        return `<tr data-te="${e.id}" style="cursor:pointer"><td class="num"><b style="color:${n<=3?"var(--bad)":"inherit"}">${n>0?`D-${n}`:n===0?"D-day":"진행 중"}</b></td><td class="num">${+e.start_date.slice(5,7)}/${+e.start_date.slice(8)}${e.end_date&&e.end_date!==e.start_date?` ~ ${+e.end_date.slice(5,7)}/${+e.end_date.slice(8)}`:""}${e.start_time?` ${esc(e.start_time)}`:""}</td><td><b>${esc(e.title)}</b></td><td><span class="tctag" style="--tc:${c}">${esc(t)}</span></td><td>${esc(e.status||"")}</td><td class="meta">${esc(e.memo||"")}</td></tr>`; }).join("")}</tbody></table>`:`<p class="meta">다가오는 일정이 없습니다.</p>`}</section></div>`;
+        return `<tr data-te="${e.id}" style="cursor:pointer"><td class="num"><b style="color:${n<=3?"var(--bad)":"inherit"}">${n>0?`D-${n}`:n===0?"D-day":"진행 중"}</b></td><td class="num">${+e.start_date.slice(5,7)}/${+e.start_date.slice(8)}${e.end_date&&e.end_date!==e.start_date?` ~ ${+e.end_date.slice(5,7)}/${+e.end_date.slice(8)}`:""}${e.start_time?` ${esc(e.start_time)}`:""}</td><td><b>${esc(e.title)}</b></td><td><span class="tctag" style="--tc:${c}">${esc(t)}</span></td><td>${esc(e.status||"")}</td><td class="meta">${esc(e.memo||"")}</td></tr>`; }).join("")}</tbody></table>`:`<p class="meta">다가오는 일정이 없습니다.</p>`}</section></div><aside class="tcmemo" id="tcmemo"><p class="meta">메모 불러오는 중…</p></aside></div></div>`;
+  tcMemo();
   const mv=n=>{ const [y,m]=st.ym.split("-").map(Number); const x=new Date(Date.UTC(y,m-1+n,1)); st.ym=x.toISOString().slice(0,7); renderTcal(); };
   $("tcp").onclick=()=>mv(-1); $("tcn").onclick=()=>mv(1); $("tct").onclick=()=>{ st.ym=today.slice(0,7); renderTcal(); };
   $("tcadd").onclick=()=>tcDlg(null,today);
   main.querySelectorAll("[data-td]").forEach(c=>{ c.onclick=e=>{ if(e.target.closest("[data-te],[data-tmore]")) return; tcDlg(null,c.dataset.td); };
     c.ondragover=e=>{ e.preventDefault(); c.classList.add("drop"); }; c.ondragleave=()=>c.classList.remove("drop");
-    c.ondrop=async e=>{ e.preventDefault(); c.classList.remove("drop"); const id=+e.dataTransfer.getData("text/tc"); const x=ev.find(y=>y.id===id); if(!x) return; const from=e.dataTransfer.getData("text/tcd")||x.start_date; const sh=dd(c.dataset.td)-dd(from); if(!sh) return;
+    c.ondrop=async e=>{ e.preventDefault(); c.classList.remove("drop"); const tm=e.dataTransfer.getData("text/tm"); if(tm) return tcMemoToCal(+tm,c.dataset.td); const id=+e.dataTransfer.getData("text/tc"); const x=ev.find(y=>y.id===id); if(!x) return; const from=e.dataTransfer.getData("text/tcd")||x.start_date; const sh=dd(c.dataset.td)-dd(from); if(!sh) return;
       const patch={start_date:addDays(x.start_date,sh),end_date:x.end_date?addDays(x.end_date,sh):null,updated_at:new Date().toISOString()}; const {error}=await sb.from("team_cal").update(patch).eq("id",id); if(error) return toast(errMsg(error)); toast("일정을 옮겼습니다"); renderTcal(); }; });
   main.querySelectorAll(".tce").forEach(b=>{ b.ondragstart=e=>{ e.dataTransfer.setData("text/tc",b.dataset.te); e.dataTransfer.setData("text/tcd",b.closest("[data-td]").dataset.td); }; });
   main.querySelectorAll("[data-te]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); tcDlg(ev.find(x=>x.id===+b.dataset.te)); }));
@@ -4181,6 +4197,45 @@ async function renderTcal(){
     dlg.innerHTML=`<form method="dialog" style="min-width:min(380px,92vw)"><h3 style="margin:0 0 10px">${+d.slice(5,7)}월 ${+d.slice(8)}일 일정</h3><div style="display:flex;flex-direction:column;gap:4px">${on(d).map(x=>chip(x,x.start_date)).join("")}</div><div style="text-align:right;margin-top:12px"><button class="btn ghost">닫기</button></div></form>`;
     dlg.showModal(); dlg.querySelectorAll("[data-te]").forEach(x=>x.onclick=ev2=>{ ev2.preventDefault(); dlg.close(); tcDlg(ev.find(y=>y.id===+x.dataset.te)); }); });
 }
+/* 일정 달력 옆 메모 (운정점 12/16): 체크박스 할 일 · 제목줄 · 끌어서 순서 바꾸기 · 달력 날짜로 끌어 놓으면 그날 일정으로 */
+async function tcMemo(){
+  const box=$("tcmemo"); if(!box) return; const st=S.tcV; st.mHide ??= (lsGet("gt-tcm-hide")==="1");
+  const {data,error}=await sb.from("team_memo").select("*").eq("branch_id",S.branch).order("sort").order("id");
+  if(error){ box.innerHTML=`<div class="empty">${esc(errMsg(error))}</div>`; return; }
+  const L=(data||[]).sort((a,b)=>a.sort-b.sort||a.id-b.id); const nDone=L.filter(x=>!x.head&&x.done).length, nTodo=L.filter(x=>!x.head&&!x.done).length;
+  const row=m=>m.head?`<div class="tmr head" data-tm="${m.id}" draggable="true"><span class="tmh" title="끌어서 옮기기">⠿</span><div class="tmt" contenteditable="true" spellcheck="false">${esc(m.body)}</div><button class="tmx" data-tmx="${m.id}" title="지우기" aria-label="지우기">✕</button></div>`
+    :`<div class="tmr${m.done?" done":""}" data-tm="${m.id}" draggable="true"${m.done&&st.mHide?" hidden":""}><span class="tmh" title="끌어서 순서 바꾸기 · 달력 날짜에 놓으면 일정으로">⠿</span><input type="checkbox" class="tmc" ${m.done?"checked":""} aria-label="완료"><div class="tmt" contenteditable="true" spellcheck="false">${esc(m.body)}</div>${m.cal_id?`<span class="tmcal" title="달력에 넣은 일정">📅</span>`:""}<button class="tmx" data-tmx="${m.id}" title="지우기" aria-label="지우기">✕</button></div>`;
+  box.innerHTML=`<div class="tmtop"><h3>📝 메모 <span class="meta">할 일 ${nTodo} · 완료 ${nDone}</span></h3><button class="linkbtn" id="tmhide" style="font-size:12px">${st.mHide?"완료 보이기":"완료 숨기기"}</button></div>
+    <div class="tmadd"><input id="tmin" placeholder="메모 적고 Enter" autocomplete="off"><button class="btn sm" id="tmok">추가</button><button class="btn ghost sm" id="tmhd" title="'12.16 수요일', '** 연말관련' 같은 제목줄">제목</button></div>
+    <div class="tmlist" id="tmlist">${L.map(row).join("")||`<p class="meta" style="padding:8px">아직 메모가 없습니다. 위에 적고 Enter를 누르세요.</p>`}</div>
+    <p class="meta tmtip">☑ 체크하면 완료 · 글자를 눌러 바로 고치기 · ⠿를 끌어 순서 바꾸기 · <b>달력 날짜 칸에 끌어 놓으면 그날 일정</b>으로 들어갑니다</p>`;
+  const byId=id=>L.find(x=>x.id===+id);
+  const ins=async(body,head,after)=>{ const i=after?L.indexOf(after):L.length-1; const a=after?after.sort:(L.at(-1)?.sort||0), b=after&&L[i+1]?L[i+1].sort:a+2;
+    const {data:r,error}=await sb.from("team_memo").insert({branch_id:S.branch,body,head:!!head,sort:(a+b)/2,created_name:S.me.name}).select().single(); if(error){ toast(errMsg(error)); return null; } return r; };
+  const add=async head=>{ const v=$("tmin").value.trim(); if(!v) return $("tmin").focus(); $("tmin").value=""; if(await ins(v,head,null)) await tcMemo(); $("tmin")?.focus(); };
+  $("tmin").onkeydown=e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); add(false); } };
+  $("tmok").onclick=()=>add(false); $("tmhd").onclick=()=>add(true);
+  $("tmhide").onclick=()=>{ st.mHide=!st.mHide; lsSet("gt-tcm-hide",st.mHide?"1":""); tcMemo(); };
+  box.querySelectorAll(".tmc").forEach(c=>c.onchange=async()=>{ const r=c.closest(".tmr"); r.classList.toggle("done",c.checked); const {error}=await sb.from("team_memo").update({done:c.checked,updated_at:new Date().toISOString()}).eq("id",+r.dataset.tm); if(error) toast(errMsg(error)); else if(st.mHide&&c.checked) setTimeout(tcMemo,400); });
+  box.querySelectorAll("[data-tmx]").forEach(b=>b.onclick=async()=>{ const m=byId(b.dataset.tmx); if(m.body&&!b.dataset.sure){ b.dataset.sure=1; b.textContent="지울까요?"; b.classList.add("sure"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent="✕"; b.classList.remove("sure"); } },2500); return; }
+    const {error}=await sb.from("team_memo").delete().eq("id",m.id); if(error) return toast(errMsg(error)); tcMemo(); });
+  box.querySelectorAll(".tmt").forEach(t=>{ const m=byId(t.closest(".tmr").dataset.tm); t.dataset.v=m.body;
+    t.onblur=async()=>{ const v=t.innerText.replace(/\n+/g," ").trim(); if(v===t.dataset.v) return; t.dataset.v=v; m.body=v; const {error}=await sb.from("team_memo").update({body:v,updated_at:new Date().toISOString()}).eq("id",m.id); if(error) toast(errMsg(error)); };
+    t.onkeydown=async e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); t.blur(); const r=await ins("",false,m); if(r){ await tcMemo(); $("tmlist").querySelector(`[data-tm="${r.id}"] .tmt`)?.focus(); } }
+      else if(e.key==="Backspace"&&!t.innerText.trim()){ e.preventDefault(); const i=L.indexOf(m); await sb.from("team_memo").delete().eq("id",m.id); await tcMemo(); const p=L[i-1]; if(p){ const el=$("tmlist").querySelector(`[data-tm="${p.id}"] .tmt`); if(el){ el.focus(); document.getSelection().selectAllChildren(el); document.getSelection().collapseToEnd(); } } }
+      else if(e.key==="Escape"){ t.innerText=t.dataset.v; t.blur(); } }; });
+  /* 끌기: 목록 안에서는 순서, 달력 날짜 칸에 놓으면 일정 */
+  box.querySelectorAll(".tmr").forEach(r=>{ r.ondragstart=e=>{ if(document.activeElement?.closest?.(".tmt")) document.activeElement.blur(); e.dataTransfer.setData("text/tm",r.dataset.tm); e.dataTransfer.effectAllowed="move"; r.classList.add("drag"); };
+    r.ondragend=()=>r.classList.remove("drag");
+    r.ondragover=e=>{ if(!e.dataTransfer.types.includes("text/tm")) return; e.preventDefault(); const up=e.offsetY<r.offsetHeight/2; r.classList.toggle("dropup",up); r.classList.toggle("dropdn",!up); };
+    r.ondragleave=()=>r.classList.remove("dropup","dropdn");
+    r.ondrop=async e=>{ e.preventDefault(); e.stopPropagation(); const up=r.classList.contains("dropup"); r.classList.remove("dropup","dropdn"); const m=byId(e.dataTransfer.getData("text/tm")), t=byId(r.dataset.tm); if(!m||!t||m===t) return;
+      const R=L.filter(x=>x!==m); const i=R.indexOf(t); const a=up?(R[i-1]?.sort??t.sort-2):t.sort, b=up?t.sort:(R[i+1]?.sort??t.sort+2);
+      const {error}=await sb.from("team_memo").update({sort:(a+b)/2}).eq("id",m.id); if(error) return toast(errMsg(error)); tcMemo(); }; });
+}
+async function tcMemoToCal(id,d){ const {data:m}=await sb.from("team_memo").select("*").eq("id",id).maybeSingle(); if(!m||!m.body.trim()) return toast("빈 메모는 일정으로 넣을 수 없습니다");
+  const {data:e,error}=await sb.from("team_cal").insert({branch_id:S.branch,title:m.body.trim().slice(0,200),start_date:d,tag:"일반",status:m.done?"완료":"예정",created_name:S.me.name}).select().single(); if(error) return toast(errMsg(error));
+  await sb.from("team_memo").update({cal_id:e.id}).eq("id",m.id); toast(`${+d.slice(5,7)}/${+d.slice(8)} 일정으로 넣었습니다`); renderTcal(); }
 function tcDlg(e,d0){ const dlg=$("dlg"); const v=e||{title:"",start_date:d0,end_date:null,start_time:"",end_time:"",tag:"일반",status:"예정",memo:""};
   dlg.innerHTML=`<form method="dialog" class="tcdlg" style="min-width:min(460px,94vw)"><h3 style="margin:0 0 10px">${e?"일정 고치기":"새 일정"}</h3>
     <div class="field"><label for="tc_t">제목</label><input id="tc_t" value="${esc(v.title)}" required placeholder="예: 원장님 미팅, 소방 점검"></div>
