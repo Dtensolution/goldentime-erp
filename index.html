@@ -988,6 +988,8 @@ addEventListener("beforeunload",saveLast);
 function defaultView(){ const lv=S.me.level, dp=S.me.dept; if(seeAll()) return "dash"; return "me"; if(dp==="물리치료"&&schedPerm("pt")!=="none") return "spt"; if(dp==="임상병리"&&schedPerm("emg")!=="none") return "semg"; if(lv===3) return dp==="원무"?"dash":(schedPerm("pt")!=="none"?"spt":"none"); return dp==="원무"?"entry":(schedPerm("pt")!=="none"?"spt":"none"); }
 function canDash(){ return seeAll(); }
 const ENTRY_ALL=["gt-cs"];
+const CS_COMMON_BR=["gt-cs"];   // 철산점 12/18: 공통 게시판 빼고, 마감달력·내원경로·부위별 통계를 공통(오전·오후 보고 아래)으로 — 전 직원
+const csCommon=()=>CS_COMMON_BR.includes(S.branch);
 const AMPM_BR=["gt-cs"]; const AMPM_CUT="13:30"; // 이 시각까지 입력된 숫자 = 오전
 const AMPM_F=[["am_total","오전 총원 (원무)"],["am_new","오전 신환 (원무)"],["am_carm","오전 C-arm 건수 (영상의학)"],["am_carm_new","오전 신환 C-arm (영상의학)"]]; // 하루 신환 C-arm은 C-arm 카운트 "신환 C-arm" 칸 // 오전·오후 보고 (총원·신환·C-arm) 쓰는 지점 (철산) // 마감일지를 전 직원이 입력하는 지점 (철산)
 function canEntry(){ return S.me.level<=3 || S.me.dept==="원무" || (ENTRY_ALL.includes(S.branch)&&S.me.level===4); }
@@ -1060,12 +1062,12 @@ function render(){
   if(S.me.level===1 && !S.branch) return renderPicker();
   if(S.me.level===1 && S.branch==="__hq") return renderHQ();
   const lv=S.me.level;
-  const itemOk={wkppt:lv<=2&&WKPPT_BR.includes(S.branch),dash:canDash(),cal:canDash(),entry:canEntry(),spt:schedPerm("pt")!=="none",cons:schedPerm("pt")!=="none",manual:schedPerm("pt")!=="none",dscnt:schedPerm("pt")!=="none"&&DSC_BR.includes(S.branch),semg:schedPerm("emg")!=="none",
+  const itemOk={wkppt:lv<=2&&WKPPT_BR.includes(S.branch),dash:canDash(),cal:canDash()||csCommon(),entry:canEntry(),spt:schedPerm("pt")!=="none",cons:schedPerm("pt")!=="none",manual:schedPerm("pt")!=="none",dscnt:schedPerm("pt")!=="none"&&DSC_BR.includes(S.branch),semg:schedPerm("emg")!=="none",
     resv:seeAll()||["원무","간호","물리치료","임상병리","병동","영상의학"].includes(S.me.dept),carm:seeAll()||S.me.dept==="영상의학",upload:lv<=3||S.me.dept==="원무",
-    dpay:seeAll()||S.me.dept==="원무",paths:canDash()||S.me.dept==="원무"||ENTRY_ALL.includes(S.branch),parts:PARTS_BR.includes(S.branch)&&(canDash()||S.me.dept==="원무"),ampm:AMPM_BR.includes(S.branch),sec:lv<=2,users:lv<=2,log:lv<=2,perf:canPerf(),pl:lv<=2,ad:lv<=2,report:lv<=2,pay:lv===1,goals:lv<=2};
+    dpay:seeAll()||S.me.dept==="원무",paths:canDash()||S.me.dept==="원무"||ENTRY_ALL.includes(S.branch),parts:PARTS_BR.includes(S.branch)&&(canDash()||S.me.dept==="원무"||csCommon()),ampm:AMPM_BR.includes(S.branch),sec:lv<=2,users:lv<=2,log:lv<=2,perf:canPerf(),pl:lv<=2,ad:lv<=2,report:lv<=2,pay:lv===1,goals:lv<=2};
   const LB={wkppt:"주간 보고서 PPT 받기",me:"마이페이지",dash:"대시보드",cal:"마감 달력",entry:"마감일지 입력",dpay:"일일수납",paths:"내원경로 통계",parts:"부위별 통계",ampm:"오전·오후 보고",sec:"보안 자료",spt:"도수·충격파 스케줄",cons:"도수상담",manual:"수기치료 카운트",dscnt:"도충 카운트",semg:"근전도 스케줄",staff:"근무 스케줄",resv:"예약관리",ot:"연장근무",leave:"연차관리",inv:"물품·재고",carm:"C-arm 카운트",docs:"업무게시판",reg:"업무 기록부",info:"기본정보·연락망",std:"의료진 표준화",upload:"엑셀 업로드",users:"계정·원장 관리",log:"변경 기록",perf:"부서 실적",pl:"수입·지출",ad:"광고 효과",report:"월간 보고서",pay:"인건비·인센티브",goals:"목표·알림 설정",incen:"인센티브"};
   const full=fullMenu(); const myM=full?null:menuEff(S.me,S.menuCfg);
-  const can=id=>itemOk[id]!==false&&(id==="me"||full||myM.has(id)||(id==="docs"&&mgmtOk())||(lv<=2&&["perf","pl","ad","report","wkppt","pay","goals","users","log","incen"].includes(id)));
+  const can=id=>itemOk[id]!==false&&(id==="me"||full||myM.has(id)||(csCommon()&&["cal","paths","parts"].includes(id))||(id==="docs"&&mgmtOk())||(lv<=2&&["perf","pl","ad","report","wkppt","pay","goals","users","log","incen"].includes(id)));
   const items=[]; const add=(id,o={})=>{ if(can(id)&&!items.some(x=>x.id===id&&(x.dept||null)===(o.dept||null))) items.push({id,label:o.label||LB[id],dept:o.dept||null,grp:o.grp||null}); };
   const grp=(name,fn)=>{ const n0=items.length; items.push({sep:name}); fn(name); if(items.length===n0+1) items.pop(); };
   const deptTools=(d,g)=>{ if(!toolOk(d)) return; if(DOC_DEPTS.includes(d)) add("docs",{dept:d,grp:g}); if(REG_DEPTS.includes(d)) add("reg",{dept:d,grp:g}); if(INV_DEPTS.includes(d)) add("inv",{dept:d,grp:g}); };
@@ -1073,7 +1075,7 @@ function render(){
   if(TCAL_BR.includes(S.branch)&&S.tcalFor!==S.branch+"|"+S.me.user_id){ S.tcalFor=S.branch+"|"+S.me.user_id; S.tcalOk=false; sb.from("team_cal_members").select("user_id").eq("branch_id",S.branch).eq("user_id",S.me.user_id).then(({data,error})=>{ if(error) console.warn("team_cal_members",error); if((data||[]).length){ S.tcalOk=true; render(); } }); }
   add("me"); add("dash"); if(tcalSee()) items.push({id:"tcal",label:"📅 일정 달력",dept:null,grp:null});
   grp("근무 · 인사 (공용)",g=>(S.branch==="gt-os"?["staff","leave","ot"]:["staff","ot","leave"]).forEach(id=>add(id,{grp:g})));
-  grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
+  grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); if(csCommon()) ["cal","paths","parts"].forEach(id=>add(id,{grp:g})); else add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
   const addAdmit=(d,g)=>{ if(d==="병동"&&ADMIT_BR.includes(S.branch)) items.push({id:"admit",label:"🛏 입원 스케줄러",dept:null,grp:g}); };
   if(full||S.me.level<=3) ["원무","물리치료","간호","병동","수술","영상의학","임상병리","청구","의료진"].forEach(d=>grp(d,g=>{ (DEPT_FN[d]||[]).forEach(id=>add(id,{grp:g})); addAdmit(d,g); deptTools(d,g); }));
   else if(S.me.dept!=="경영지원"){ const md=menuDept()==="의사"?"의료진":(S.me.dept||"내 부서"); grp(md,g=>{ addAdmit(md,g); ["entry","dpay","cal","paths","parts","resv","upload","spt","cons","manual","dscnt","semg","carm","std","perf"].forEach(id=>add(id,{grp:g})); deptTools(md,g);
