@@ -1729,7 +1729,7 @@ async function renderEntry(){
       main.querySelectorAll(".just").forEach(el=>el.classList.remove("just")); return true; });
     return saving; }
   const touch=(el)=>{ const c=colOf(el.id); if(!c) return; dirty.add(c); if(ZERO_BR.includes(S.branch)&&el.hasAttribute("data-n")){ const z=String(el.value).trim()==="0"; if(z!==Z0.has(el.id)){ z?Z0.add(el.id):Z0.delete(el.id); dirty.add("extra"); } } el.classList.add("just"); clearTimeout(atimer); atimer=setTimeout(()=>autosave(),1500); setAsv(`<span class="pill wait">입력 중…</span>`); };
-  main.querySelectorAll("[data-n]").forEach(el=>{ el.addEventListener("input",()=>{ fmt(el); calc(); if(/^pt\d/.test(el.id)) { ptManual.add(ptKeys[+el.id.slice(2)]); ptHint(); } touch(el); }); el.addEventListener("change",()=>{ if(dirty.size) autosave(); }); });
+  main.querySelectorAll("[data-n]").forEach(el=>{ el.addEventListener("input",()=>{ fmt(el); calc(); if(/^pt\d/.test(el.id)) { const pk=ptKeys[+el.id.slice(2)]; if(v(el.id)) ptManual.add(pk); else { ptManual.delete(pk); } ptHint(); }   /* 12/19: 칸을 비우면 손수정 표시를 풀고 스케줄 숫자로 (12/17 도수·충격파 빠진 일) */ touch(el); }); el.addEventListener("change",()=>{ if(/^pt\d/.test(el.id)&&!v(el.id)&&schedCnt&&schedCnt[ptKeys[+el.id.slice(2)]]) applySched(true); if(dirty.size) autosave(); }); });
   $("f_note").addEventListener("input",()=>touch($("f_note"))); $("f_note").addEventListener("change",()=>{ if(dirty.size) autosave(); });
   window.__entryFlush=()=>dirty.size?autosave():null;
   if(ZERO_BR.includes(S.branch)&&!window.__entryVis){ window.__entryVis=1; document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&window.__entryFlush) window.__entryFlush(); }); }   /* 철산점: 휴대폰에서 다른 앱으로 넘어갈 때도 저장 */
