@@ -687,6 +687,7 @@ table.reg td.rpend,table.reg td.rpend0{background:#fff6c7!important}.rsavebar{di
 .doc-ordw.dragging{opacity:.4}.doc-ordw.over{box-shadow:inset 0 3px 0 #2a6fdb}.doc-ordw.under{box-shadow:inset 0 -3px 0 #2a6fdb}
 .dir td.emerg{width:230px;white-space:nowrap}
 /* 도수B 전환 */
+dialog:has(.ptbdlg),dialog:has(.addlg){width:min(580px,94vw)}.ptbdlg,.addlg{width:100%!important;min-width:0!important;box-sizing:border-box}.addlg .adf input:not([type=radio]):not([type=checkbox]),.addlg .adf select,.addlg .adf textarea{width:100%;box-sizing:border-box;min-width:0}.addlg .adf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ptbdlg .adf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ptbdlg .adf input:not([type=radio]):not([type=checkbox]),.ptbdlg .adf select,.ptbdlg .adf textarea{width:100%;box-sizing:border-box;min-width:0}.ptbdlg .adsex{flex-wrap:wrap}
 .ptbk{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;margin-bottom:14px}.ptbk>div{padding:12px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}.ptbk>div:first-child{border-left:0}.ptbk .lead{background:var(--accent-soft)}
 .ptbk span{font-size:12px;color:var(--muted)}.ptbk b{font-size:22px;font-variant-numeric:tabular-nums}.ptbk small{font-size:11.5px;color:var(--muted)}
 .ptb2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ptb2 .panel{margin:0}@media(max-width:1000px){.ptb2,.ptbk{grid-template-columns:1fr}.ptbk>div{border-left:0;border-top:1px solid var(--line)}}
@@ -4179,7 +4180,7 @@ function legalLeave(hire,year,asOf){ if(!hire||!/^\d{4}-\d{2}-\d{2}$/.test(hire)
   return {days:A.monthly+A.ann, full:F.monthly+F.ann, monthly:A.monthly, ann:A.ann, yrs:A.yrs, why, nextTxt}; }
 /* ===== 도수B 전환 (운정점 물리치료 12/19) — 도수A 환자에게 도수B(관리도수+페인) 제안·전환 기록과 통계 · 물리치료 부서·팀장급 이상 ===== */
 const PTB_BR=["gt-os"];
-const PTB_REASONS=["비용부담","생각해본다함","시간부담(30분+)","국소(A)유지 희망","도수A","기타"];
+const PTB_REASONS=["비용부담","생각해본다함","시간부담(30분+)","도수A","기타"];   /* 12/21 국소(A)유지 희망 뺌 */
 const PTB_RX=[["관리도수+페인8","50분","기존 페인13 변경"],["관리도수+페인13","80분","기존 페인18 변경"],["페인 단독","-","관리도수 횟수 종료"],["도수A 유지","-","보류·거절 시 유지"],["미정","-",""]];
 const PTB_RES=["전환","보류","거절","대기"];
 const ptbSee=()=>PTB_BR.includes(S.branch)&&(S.me.level<=3||S.me.dept==="물리치료");
@@ -4245,7 +4246,7 @@ async function renderPtb(){
 }
 function ptbDlg(x,thrs){ const dlg=$("dlg"); const v=x||{conv_date:kstToday(),result:"전환",rx:"",therapist:S.me.dept==="물리치료"?S.me.name:"",re_offer:false};
   const reasons=[...new Set([...PTB_REASONS,...(v.reason&&!PTB_REASONS.includes(v.reason)?[v.reason]:[])])];
-  dlg.innerHTML=`<form method="dialog" style="min-width:min(520px,94vw)"><h3 style="margin:0 0 10px">${x?"전환 기록 고치기":"전환 기록 넣기"}</h3>
+  dlg.innerHTML=`<form method="dialog" class="ptbdlg"><h3 style="margin:0 0 10px">${x?"전환 기록 고치기":"전환 기록 넣기"}</h3>
     <div class="adf"><div class="field"><label for="pb_d">날짜</label><input type="date" id="pb_d" value="${esc(v.conv_date)}"></div><div class="field"><label for="pb_t">치료사</label><select id="pb_t"><option value="">(선택)</option>${[...new Set([...thrs,...(v.therapist?[v.therapist]:[])])].map(t=>`<option ${v.therapist===t?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
       <div class="field"><label for="pb_c">차트번호</label><input id="pb_c" value="${esc(v.chart_no||"")}" inputmode="numeric"></div><div class="field"><label for="pb_n">이름</label><input id="pb_n" value="${esc(v.patient_name||"")}"></div>
       <div class="field" style="grid-column:1/-1"><label>결과</label><div class="adsex">${PTB_RES.map(r=>`<label><input type="radio" name="pb_r" value="${r}" ${v.result===r?"checked":""}> ${r}</label>`).join("")}<label style="margin-left:auto"><input type="checkbox" id="pb_re" ${v.re_offer?"checked":""}> 재제안</label></div></div>
@@ -4304,7 +4305,7 @@ async function renderAdmit(){
     dlg.showModal(); dlg.querySelectorAll("[data-ad]").forEach(x=>x.onclick=ev=>{ ev.preventDefault(); dlg.close(); admitDlg(rid,all.find(r=>r.id===+x.dataset.ad)); }); if($("admnew")) $("admnew").onclick=()=>{ dlg.close(); admitDlg(rid,null,d); }; });
 }
 function admitDlg(rid,r,d0){ const dlg=$("dlg"); const v=r?{...r.d}:{}; const d=r?r.row_date:d0; const canW=canRegWrite("병동"); const ro=canW?"":" disabled";
-  dlg.innerHTML=`<form method="dialog" class="addlg" style="min-width:min(520px,94vw)"><h3 style="margin:0 0 10px">${r?"입원 예약 수정":"입원 예약 등록"}</h3>
+  dlg.innerHTML=`<form method="dialog" class="addlg"><h3 style="margin:0 0 10px">${r?"입원 예약 수정":"입원 예약 등록"}</h3>
     <div class="adf"><div class="field"><label for="ad_d">입원일</label><input type="date" id="ad_d" value="${esc(d)}"${ro}></div><div class="field"><label for="ad_t">입원 예정 시간</label><input type="time" id="ad_t" value="${esc(v.c1||"")}" step="600"${ro}></div>
       <div class="field"><label for="ad_c">차트번호</label><input id="ad_c" value="${esc(v.c2||"")}" inputmode="numeric"${ro}></div><div class="field"><label for="ad_n">환자명</label><input id="ad_n" value="${esc(v.c3||"")}"${ro}></div>
       <div class="field"><label>성별</label><div class="adsex">${["남","여"].map(x=>`<label><input type="radio" name="ad_s" value="${x}" ${v.c4===x?"checked":""}${ro}> ${x}</label>`).join("")}</div></div><div class="field"><label for="ad_a">나이</label><input id="ad_a" value="${esc(v.c5||"")}" inputmode="numeric" placeholder="세"${ro}></div>
