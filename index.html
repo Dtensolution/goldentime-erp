@@ -998,7 +998,8 @@ addEventListener("beforeunload",saveLast);
 function defaultView(){ const lv=S.me.level, dp=S.me.dept; if(seeAll()) return "dash"; return "me"; if(dp==="물리치료"&&schedPerm("pt")!=="none") return "spt"; if(dp==="임상병리"&&schedPerm("emg")!=="none") return "semg"; if(lv===3) return dp==="원무"?"dash":(schedPerm("pt")!=="none"?"spt":"none"); return dp==="원무"?"entry":(schedPerm("pt")!=="none"?"spt":"none"); }
 function canDash(){ return seeAll(); }
 const ENTRY_ALL=["gt-cs"];
-const CS_COMMON_BR=["gt-cs"];   // 철산점 12/18: 공통 게시판 빼고, 마감달력·내원경로·부위별 통계를 공통(오전·오후 보고 아래)으로 — 전 직원
+const CS_COMMON_BR=["gt-cs"];
+const ENTRY_CLEAR_BR=["gt-os"];   // 마감일지 입력: 그날 입력 전체 지우기 (운정점 12/22)   // 철산점 12/18: 공통 게시판 빼고, 마감달력·내원경로·부위별 통계를 공통(오전·오후 보고 아래)으로 — 전 직원
 const csCommon=()=>CS_COMMON_BR.includes(S.branch);
 const AMPM_BR=["gt-cs"]; const AMPM_CUT="13:30"; // 이 시각까지 입력된 숫자 = 오전
 const AMPM_F=[["am_total","오전 총원 (원무)"],["am_new","오전 신환 (원무)"],["am_carm","오전 C-arm 건수 (영상의학)"],["am_carm_new","오전 신환 C-arm (영상의학)"]]; // 하루 신환 C-arm은 C-arm 카운트 "신환 C-arm" 칸 // 오전·오후 보고 (총원·신환·C-arm) 쓰는 지점 (철산) // 마감일지를 전 직원이 입력하는 지점 (철산)
@@ -1673,7 +1674,7 @@ async function renderEntry(){
     b.onclick=go; $("nd_name").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); go(); } }; },0);
   main.innerHTML=`<div class="wrap"><form id="ef" novalidate>
     <div class="page-h" style="margin-bottom:16px"><div><h2>마감일지 입력</h2><div class="meta"><span id="asv">${row?`<span class="pill ok">저장됨</span> 마지막 저장 ${esc(new Date(r.updated_at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}))}`:`<span class="pill wait">새로 입력</span>`}</span> · 칸에 숫자를 쓰면 <b>자동 저장</b>됩니다 · 틀리면 지우고 다시 쓰면 됩니다</div></div>
-      <div class="field" style="margin:0;min-width:180px"><label for="edate">마감 날짜</label><input id="edate" type="date" value="${date}" min="${minDate}" max="${today}"></div></div>
+      <div style="display:flex;gap:10px;align-items:flex-end">${ENTRY_CLEAR_BR.includes(S.branch)?`<button type="button" class="btn ghost sm" id="eclr" style="color:var(--bad);border-color:var(--bad);margin-bottom:6px" title="이 날짜 마감일지에 적힌 숫자·메모를 모두 지웁니다 (바로 되돌리기 가능)">🗑 전체 지우기</button>`:""}<div class="field" style="margin:0;min-width:180px"><label for="edate">마감 날짜</label><input id="edate" type="date" value="${date}" min="${minDate}" max="${today}"></div></div></div>
     <div class="upload" style="margin-bottom:20px"><span>EMR 마감파일(엑셀·csv)을 올리면 진료비·수납 칸을 채워 줍니다 · 처음 한 번만 어느 값이 어느 칸인지 골라 두면 다음부터 자동</span><button type="button" class="btn ghost sm" id="emrup">마감파일 업로드</button><input type="file" id="emrf" accept=".xlsx,.xls,.csv" hidden></div>
     <div class="form-grid">
       <fieldset><legend>진료비</legend><p class="fs-note">단위 원 · EMR 마감 화면의 합계</p><div class="rows">
@@ -1742,6 +1743,18 @@ async function renderEntry(){
   main.querySelectorAll("[data-n]").forEach(el=>{ el.addEventListener("input",()=>{ fmt(el); calc(); if(/^pt\d/.test(el.id)) { const pk=ptKeys[+el.id.slice(2)]; if(v(el.id)) ptManual.add(pk); else { ptManual.delete(pk); } ptHint(); }   /* 12/19: 칸을 비우면 손수정 표시를 풀고 스케줄 숫자로 (12/17 도수·충격파 빠진 일) */ touch(el); }); el.addEventListener("change",()=>{ if(/^pt\d/.test(el.id)&&!v(el.id)&&schedCnt&&schedCnt[ptKeys[+el.id.slice(2)]]) applySched(true); if(dirty.size) autosave(); }); });
   $("f_note").addEventListener("input",()=>touch($("f_note"))); $("f_note").addEventListener("change",()=>{ if(dirty.size) autosave(); });
   window.__entryFlush=()=>dirty.size?autosave():null;
+  /* 12/22 운정점: 전체 지우기 — 그날 칸을 모두 비우고 저장, 바로 '되돌리기'로 원래 숫자 복구 */
+  if($("eclr")) $("eclr").onclick=async()=>{ const b=$("eclr"); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent=`정말 ${+date.slice(5,7)}/${+date.slice(8)} 전체를 지울까요? 한 번 더 누르세요`; setTimeout(()=>{ if(b.isConnected&&b.dataset.sure){ delete b.dataset.sure; b.textContent="🗑 전체 지우기"; } },4000); return; }
+    delete b.dataset.sure; b.textContent="🗑 전체 지우기";
+    const els=[...$("ef").querySelectorAll("input,textarea")].filter(el=>el.id&&el.id!=="edate"&&el.id!=="nd_name"&&el.type!=="checkbox"&&el.type!=="radio"&&el.type!=="file");
+    const snap=els.map(el=>[el,el.value]); const snapMan=[...ptManual], snapZ=typeof Z0!=="undefined"?[...Z0]:[];
+    els.forEach(el=>{ el.value=""; }); ptManual.clear(); if(typeof Z0!=="undefined") Z0.clear(); calc(); ptHint&&ptHint();
+    ["total","nonpay","outpatient","inpatient","surgery_cnt","pay_card","pay_cash","pay_account","unpaid","unpaid_in","exp_cash","exp_card","exp_free","inc_cash","inc_card","inc_account","pay_free","pt","resv","doctors","paths","note","extra"].forEach(k=>dirty.add(k));
+    const ok=await autosave(true); if(!ok) return;
+    setAsv(`<span class="pill bad">전체 지움</span> <button type="button" class="btn ghost sm" id="eundo">↶ 되돌리기</button>`); toast(`${+date.slice(5,7)}/${+date.slice(8)} 마감일지를 모두 지웠습니다`);
+    $("eundo").onclick=async()=>{ snap.forEach(([el,v0])=>{ el.value=v0; }); snapMan.forEach(k=>ptManual.add(k)); if(typeof Z0!=="undefined") snapZ.forEach(k=>Z0.add(k)); calc(); ptHint&&ptHint();
+      ["total","nonpay","outpatient","inpatient","surgery_cnt","pay_card","pay_cash","pay_account","unpaid","unpaid_in","exp_cash","exp_card","exp_free","inc_cash","inc_card","inc_account","pay_free","pt","resv","doctors","paths","note","extra"].forEach(k=>dirty.add(k));
+      if(await autosave(true)) toast("되돌렸습니다"); }; };
   if(ZERO_BR.includes(S.branch)&&!window.__entryVis){ window.__entryVis=1; document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&window.__entryFlush) window.__entryFlush(); }); }   /* 철산점: 휴대폰에서 다른 앱으로 넘어갈 때도 저장 */
   window.onbeforeunload=e=>{ if(window.__entryFlush&&dirty.size){ autosave(); e.preventDefault(); e.returnValue=""; } };
   $("edate").onchange=async()=>{ await autosave(); S.entryDate=$("edate").value; renderEntry(); };
