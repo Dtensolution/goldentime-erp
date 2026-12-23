@@ -827,7 +827,8 @@ function fullMenu(){ return S.me.level===1 || (S.me.dept==="총괄"&&S.me.level>
 const FX = {};
 const APPT_ENTER_KEEP = ["gt-os","gt-cs"];
 const NIGHT_BR = ["gt-os","gt-cs"];
-const LV_CARRY_BR = ["gt-cs"]; // 연차관리: 지난해 입사일·남은 연차를 새해로 이어서 보기 (철산점 12/16)
+const LV_CARRY_BR = ["gt-cs"];
+const LV_FREE_BR = ["gt-cs"];  // 연차관리 직원 추가: 부서·이름 직접 입력 (철산점 12/23) // 연차관리: 지난해 입사일·남은 연차를 새해로 이어서 보기 (철산점 12/16)
 const SH_CSV_BR = ["gt-os"];   // 전직원 근무 스케줄 CSV 받기 (운정점 12/16)
 const EMG20_BR = ["gt-os"];    // 근전도 예약 20분 단위 (운정점 12/16)
 const SH_FULLWK = ["gt-os"];   // 월별 근무표를 월~일 주 단위로 채워 보여 주는 지점 (운정점: 11/30 월요일이면 12/6까지)
@@ -4670,18 +4671,22 @@ async function renderLeave(){
   document.querySelectorAll("[data-lg]").forEach(inp=>inp.onchange=async()=>{ const v=parseFloat(inp.value); if(isNaN(v)) return; const n=inp.dataset.lg; const g=grants.find(x=>x.staff_name===n); const s=staff.find(x=>x.name===n);
     const res=g?await sb.from("leave_grants").update({days:v}).eq("id",g.id):await sb.from("leave_grants").insert({branch_id:S.branch,staff_id:s?.id||null,staff_name:n,dept:inp.dataset.dept||s?.dept||null,year:st.year,days:v}); if(res.error) return toast(errMsg(res.error)); toast("발생 일수 저장"); renderLeave(); });
   if($("lg_add")) $("lg_add").onclick=()=>{ const dlg=$("dlg"); const cand=staff.filter(s=>(lv<=3)&&(!names.includes(s.name)||HID.has(s.name))&&!PLACEHOLDER.test(s.name)&&s.dept!=="의료진").sort((a,b)=>dOrder(a.dept)-dOrder(b.dept)||a.sort-b.sort);
-    const cd=[...new Set(cand.map(s=>s.dept))]; let dsel=cd.includes(st.dept)?st.dept:cd[0];
-    const opts=()=>cand.filter(s=>s.dept===dsel).map(s=>`<option value="${esc(s.name)}">${esc(s.name)}${s.title?` ${esc(s.title)}`:""}</option>`).join("");
+    /* 12/23 철산점: 근무 스케줄에 없는 직원도 부서·이름을 직접 적어 추가 */
+    const FREE=LV_FREE_BR.includes(S.branch);
+    const cd=FREE?[...new Set([...STAFF_DEPTS.filter(d=>d!=="의료진"),...cand.map(s=>s.dept)])]:[...new Set(cand.map(s=>s.dept))]; let dsel=cd.includes(st.dept)?st.dept:cd[0];
+    const opts=()=>cand.filter(s=>s.dept===dsel).map(s=>`<option value="${esc(s.name)}">${esc(s.name)}${s.title?` ${esc(s.title)}`:""}</option>`).join("")+(FREE?`<option value="__free" ${cand.some(s=>s.dept===dsel)?"":"selected"}>✎ 직접 입력</option>`:"");
     dlg.innerHTML=`<form method="dialog" style="min-width:300px"><h3 style="margin:0 0 4px">직원 추가</h3><p class="meta" style="margin:0 0 12px">${st.year}년 연차 대상에 넣습니다</p>
       ${cd.length?`<div class="field"><label for="g1">부서</label><select id="g1">${cd.map(d=>`<option ${d===dsel?"selected":""}>${esc(d)}</option>`).join("")}</select></div>
-      <div class="field"><label for="g2">직원</label><select id="g2">${opts()}</select></div>
+      <div class="field"><label for="g2">직원</label><select id="g2">${opts()}</select></div>${FREE?`<div class="field" id="g7w"><label for="g7">이름 <span class="meta">(근무 스케줄에 없는 직원)</span></label><input id="g7" placeholder="예: 홍길동"></div>`:""}
       <div class="form-2"><div class="field"><label for="g4">입사일</label><input id="g4" type="date"></div><div class="field"><label for="g3">발생 일수 <span class="meta">(입사일 넣으면 자동)</span></label><input id="g3" inputmode="decimal" placeholder="예: 15"></div></div>`
       :`<p class="meta">추가할 직원이 없습니다. 모든 직원이 이미 목록에 있습니다.</p>`}
       <p class="err" id="g5"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" value="cancel" formnovalidate>닫기</button>${cd.length?`<button type="button" class="btn" id="g6">추가</button>`:""}</div></form>`;
     dlg.showModal(); if(!cd.length) return;
-    $("g1").onchange=()=>{ dsel=$("g1").value; $("g2").innerHTML=opts(); };
+    const fv=()=>{ if($("g7w")) $("g7w").hidden=$("g2").value!=="__free"; }; fv(); $("g2").onchange=fv;
+    $("g1").onchange=()=>{ dsel=$("g1").value; $("g2").innerHTML=opts(); fv(); };
     $("g4").onchange=()=>{ const L=legalLeave($("g4").value,st.year,kstToday()); if(L){ $("g3").value=L.days; $("g5").style.color="var(--muted)"; $("g5").textContent=`오늘까지 ${L.days}일 자동 계산: ${L.why}`; } };
-    $("g6").onclick=async()=>{ const n=$("g2").value; if(!n){ $("g5").textContent="직원을 고르세요."; return; } const s=staff.find(x=>x.name===n);
+    $("g6").onclick=async()=>{ const free=$("g2").value==="__free"; const n=free?($("g7")?.value||"").trim():$("g2").value; if(!n){ $("g5").textContent=free?"이름을 적어 주세요.":"직원을 고르세요."; return; }
+      if(free&&names.includes(n)&&!HID.has(n)){ $("g5").textContent=`${n} 님은 이미 목록에 있습니다.`; return; } const s=staff.find(x=>x.name===n);
       const {error}=await sb.from("leave_grants").insert({branch_id:S.branch,staff_id:s?.id||null,staff_name:n,dept:dsel,year:st.year,days:parseFloat($("g3").value)||0,hire_date:$("g4").value||null});
       if(error){ $("g5").textContent=errMsg(error); return; } if(HID.has(n)) await sb.from("leave_grants").delete().in("id",hidRows.filter(x=>x.staff_name===n).map(x=>x.id)); dlg.close(); toast(`${n} 추가됨`); reKeep(); }; };
   $("lcsv").onclick=()=>downloadCSV(`연차_${st.year}.csv`,[["부서","이름","입사일",...(CARRY&&st.year>Y0?[`${st.year-1}년 이월`]:[]),"발생","사용","잔여","병가"],...people.map(p=>[p.dept,p.name,p.g?.hire_date||"",...(CARRY&&st.year>Y0?[p.carry]:[]),p.grant,p.used,p.left,p.sick]),[],["날짜","이름","구분","일수","메모","확인"],...uses.map(u=>[u.use_date,u.staff_name,u.kind,u.days,u.note||"",u.approved?"O":""])]);
