@@ -694,7 +694,7 @@ dialog:has(.ptbdlg),dialog:has(.addlg){width:min(580px,94vw)}.ptbdlg,.addlg{widt
 .ptbt{width:100%;border-collapse:collapse;font-size:13px}.ptbt th{background:var(--bg);font-weight:600;color:var(--muted);font-size:12px}.ptbt th,.ptbt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.ptbt th:first-child,.ptbt td:first-child{text-align:left}.ptbt tr.tot td{font-weight:800;border-top:2px solid var(--line)}
 .ptbt.rec td,.ptbt.rec th{text-align:left}.ptbt.rec td:nth-child(n+5):nth-child(-n+8),.ptbt.rec th:nth-child(n+5):nth-child(-n+8){text-align:center}.ptbt.rec td:last-child{white-space:normal;min-width:200px}.ptbt.rec tbody tr{cursor:pointer}.ptbt.rec tbody tr:hover td{background:var(--accent-soft)}
 .ptbo{color:var(--good);font-weight:800}.ptbh{color:#e08a1e;font-weight:800}.ptbx{color:var(--bad);font-weight:800}.ptbre{font-size:10.5px;background:#fff1c2;color:#8a5a00;border-radius:6px;padding:0 5px}
-.ptbrx{font-size:11.5px;border-radius:8px;padding:1px 8px;background:#ece4fb;color:#5b3aa6}.ptbrx.a{background:#e4f0fb;color:#24588a}.ptbrx.u{background:#f1f1f1;color:#777}.ptbrx.s{background:#e3f6ea;color:#1f7a3f}
+.ptbrx{font-size:11.5px;border-radius:8px;padding:1px 8px;background:#ece4fb;color:#5b3aa6}.ptbrx.a{background:#e4f0fb;color:#24588a}.ptbrx.u{background:#f1f1f1;color:#777}.ptbrx.s{background:#e3f6ea;color:#1f7a3f}.ptbrx.e{background:#fde9d6;color:#a4520c}
 .seg.sm button{padding:2px 10px;font-size:12px}
 /* 입원 스케줄러 */
 .adc{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:3px;width:100%;font-size:12px;line-height:1.35;padding:2px 5px;border-radius:5px;background:#fff4e5;border-left:3px solid #e08a1e;white-space:nowrap;overflow:hidden;cursor:pointer}
@@ -1088,7 +1088,7 @@ function render(){
   add("me"); add("dash"); if(tcalSee()) items.push({id:"tcal",label:"📅 일정 달력",dept:null,grp:null});
   grp("근무 · 인사 (공용)",g=>(S.branch==="gt-os"?["staff","leave","ot"]:["staff","ot","leave"]).forEach(id=>add(id,{grp:g})));
   grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); if(csCommon()) ["cal","paths","parts"].forEach(id=>add(id,{grp:g})); else add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
-  const addAdmit=(d,g)=>{ if(d==="병동"&&ADMIT_BR.includes(S.branch)) items.push({id:"admit",label:"🛏 입원 스케줄러",dept:null,grp:g}); if(d==="물리치료"&&ptbSee()) items.push({id:"ptb",label:"도수B 전환",dept:null,grp:g}); };
+  const addAdmit=(d,g)=>{ if(d==="병동"&&ADMIT_BR.includes(S.branch)) items.push({id:"admit",label:"🛏 입원 스케줄러",dept:null,grp:g}); if(d==="물리치료"&&ptbSee()) items.push({id:"ptb",label:"도수B, ETF 전환",dept:null,grp:g}); };
   if(full||S.me.level<=3) ["원무","물리치료","간호","병동","수술","영상의학","임상병리","청구","의료진"].forEach(d=>grp(d,g=>{ (DEPT_FN[d]||[]).forEach(id=>add(id,{grp:g})); addAdmit(d,g); deptTools(d,g); }));
   else if(S.me.dept!=="경영지원"){ const md=menuDept()==="의사"?"의료진":(S.me.dept||"내 부서"); grp(md,g=>{ addAdmit(md,g); ["entry","dpay","cal","paths","parts","resv","upload","spt","cons","manual","dscnt","semg","carm","std","perf"].forEach(id=>add(id,{grp:g})); deptTools(md,g);
       if(toolOk(md)) ["docs","reg","inv"].forEach(id=>{ if(!items.some(x=>x.id===id&&x.dept!=="공통"&&x.dept!=="회의록")) add(id,{grp:g}); }); }); }
@@ -4195,7 +4195,7 @@ function legalLeave(hire,year,asOf){ if(!hire||!/^\d{4}-\d{2}-\d{2}$/.test(hire)
 /* ===== 도수B 전환 (운정점 물리치료 12/19) — 도수A 환자에게 도수B(관리도수+페인) 제안·전환 기록과 통계 · 물리치료 부서·팀장급 이상 ===== */
 const PTB_BR=["gt-os"];
 const PTB_REASONS=["비용부담","생각해본다함","시간부담(30분+)","도수A","기타"];   /* 12/21 국소(A)유지 희망 뺌 */
-const PTB_RX=[["관리도수+페인8","50분","기존 페인13 변경"],["관리도수+페인13","80분","기존 페인18 변경"],["페인 단독","-","관리도수 횟수 종료"],["도수A 유지","-","보류·거절 시 유지"],["미정","-",""]];
+const PTB_RX=[["관리도수+페인8","50분","기존 페인13 변경"],["관리도수+페인13","80분","기존 페인18 변경"],["페인 단독","-","관리도수 횟수 종료"],["충격파A","-",""],["충격파B","-",""],["충격파C","-",""],["도수A 유지","-","보류·거절 시 유지"],["미정","-",""]];
 const PTB_RES=["전환","보류","거절","대기"];
 const ptbSee=()=>PTB_BR.includes(S.branch)&&(S.me.level<=3||S.me.dept==="물리치료");
 function ptbRange(st){ const t=kstToday(); if(st.mode==="day") return [st.d||t,st.d||t];
@@ -4203,7 +4203,7 @@ function ptbRange(st){ const t=kstToday(); if(st.mode==="day") return [st.d||t,s
   if(st.mode==="year") return [`${st.y}-01-01`,`${st.y}-12-31`]; if(st.mode==="range") return [st.from,st.to]; const R=monthRange(st.ym); return [R.start,R.end]; }
 async function renderPtb(){
   const main=$("main"); killCharts(); const T=kstToday(); const st=S.ptbV ||= {mode:"month",ym:T.slice(0,7),y:+T.slice(0,4),d:T,from:addDays(T,-29),to:T,q:"",res:"",thr:"",wk:"sum"};
-  if(!ptbSee()){ main.innerHTML=`<div class="wrap"><div class="empty">도수B 전환은 물리치료 부서와 팀장급 이상만 볼 수 있습니다.</div></div>`; return; }
+  if(!ptbSee()){ main.innerHTML=`<div class="wrap"><div class="empty">도수B, ETF 전환은 물리치료 부서와 팀장급 이상만 볼 수 있습니다.</div></div>`; return; }
   main.innerHTML=`<div class="wrap"><p class="meta">불러오는 중…</p></div>`;
   const [f,t]=ptbRange(st);
   const [cr,sr,ir]=await Promise.all([ sb.from("ptb_conv").select("*").eq("branch_id",S.branch).gte("conv_date",f).lte("conv_date",t).order("conv_date",{ascending:false}).order("id",{ascending:false}),
@@ -4215,7 +4215,7 @@ async function renderPtb(){
   const n=ALL.length, cnt=r=>ALL.filter(x=>x.result===r).length, pc=(a,b)=>b?(a/b*100).toFixed(1)+"%":"0.0%";
   const nC=cnt("전환"), nH=cnt("보류"), nR=cnt("거절");
   const byT=thrs.map(th=>{ const L=ALL.filter(x=>x.therapist===th); const c=r=>L.filter(x=>x.result===r).length; const rx=k=>L.filter(x=>x.result==="전환"&&x.rx===k).length;
-    return {th,n:L.length,c:c("전환"),h:c("보류"),r:c("거절"),p8:rx("관리도수+페인8"),p13:rx("관리도수+페인13"),solo:rx("페인 단독")}; }).filter(x=>x.n).sort((a,b)=>b.n-a.n||b.c-a.c);
+    return {th,n:L.length,c:c("전환"),h:c("보류"),r:c("거절"),p8:rx("관리도수+페인8"),p13:rx("관리도수+페인13"),solo:rx("페인 단독"),etf:L.filter(x=>x.result==="전환"&&/^충격파/.test(x.rx||"")).length}; }).filter(x=>x.n).sort((a,b)=>b.n-a.n||b.c-a.c);
   const wks=[]; { let a=addDays(f,-((new Date(f+"T00:00:00Z").getUTCDay()+6)%7)); let i=1; while(a<=t&&i<60){ const b=addDays(a,6); wks.push({i:i++,a:a<f?f:a,b:b>t?t:b}); a=addDays(a,7); } }
   wks.forEach(w=>{ const L=ALL.filter(x=>x.conv_date>=w.a&&x.conv_date<=w.b); w.L=L; w.n=L.length; w.c=L.filter(x=>x.result==="전환").length; w.h=L.filter(x=>x.result==="보류").length; w.r=L.filter(x=>x.result==="거절").length; });
   const HR=ALL.filter(x=>x.result==="보류"||x.result==="거절"); const rsn=[...new Set([...PTB_REASONS,...HR.map(x=>x.reason).filter(Boolean)])].map(k=>({k,v:HR.filter(x=>(x.reason||"기타")===k).length})).filter(x=>x.v);
@@ -4224,18 +4224,18 @@ async function renderPtb(){
   const label=st.mode==="month"?`${st.ym.slice(0,4)}. ${+st.ym.slice(5)}`:st.mode==="year"?`${st.y}년`:st.mode==="day"?md(f):`${md(f)} ~ ${md(t)}`;
   const shown=ALL.filter(x=>(!st.res||x.result===st.res)&&(!st.thr||x.therapist===st.thr)&&(!st.q||[x.chart_no,x.patient_name,x.therapist,x.memo,x.reason].join(" ").includes(st.q)));
   const ox=b=>b?`<span class="ptbo">O</span>`:"";
-  const rxPill=k=>k?`<span class="ptbrx ${k==="도수A 유지"?"a":k==="미정"?"u":k==="페인 단독"?"s":""}">${esc(k)}</span>`:"";
+  const rxPill=k=>k?`<span class="ptbrx ${k==="도수A 유지"?"a":k==="미정"?"u":k==="페인 단독"?"s":/^충격파/.test(k)?"e":""}">${esc(k)}</span>`:"";
   main.innerHTML=`<div class="wrap">
-    <div class="page-h"><div><h2>도수B 전환</h2><div class="meta">${label} · 도수A → 도수B(페인) 전환 기록 · 전환율 = 전환 ÷ 제안 · 보류율 = 보류 ÷ 제안</div></div>
+    <div class="page-h"><div><h2>도수B, ETF 전환</h2><div class="meta">${label} · 도수A → 도수B(페인)·ETF(충격파) 전환 기록 · 전환율 = 전환 ÷ 제안 · 보류율 = 보류 ÷ 제안</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><div class="seg">${[["day","일"],["week","주"],["month","월"],["year","연"],["range","기간"]].map(([k,l])=>`<button aria-pressed="${st.mode===k}" data-pbm="${k}">${l}</button>`).join("")}</div>
         <button class="btn ghost sm" id="pbcsv">엑셀(CSV) 받기</button>
         ${st.mode==="range"?`<input type="date" id="pbf" value="${st.from}"> ~ <input type="date" id="pbt" value="${st.to}">`:`<button class="btn ghost sm" id="pbp" aria-label="이전">◀</button><b class="num">${label}</b><button class="btn ghost sm" id="pbn" aria-label="다음">▶</button>`}
         <button class="btn sm" id="pbadd">+ 전환 기록</button></div></div>
     <div class="ptbk"><div class="lead"><span>제안</span><b>${n}건</b><small>전체 기록 ${n}건</small></div><div><span>전환율</span><b>${pc(nC,n)}</b><small>전환 ${nC}건</small></div><div><span>보류율</span><b>${pc(nH,n)}</b><small>보류 ${nH}건</small></div><div><span>거절률</span><b>${pc(nR,n)}</b><small>거절 ${nR}건</small></div><div><span>전환 예상 차액</span><b>+${won(nC*(pB-pA))}원</b><small>A(${won(pA)}) → B(${won(pB)}) 기준</small></div></div>
     <div class="ptb2">
-      <section class="panel"><h3>치료사별 누적 <span>전환율 · 보류율 · 처방(8/13/단독)</span></h3><div class="tbl-box"><table class="ptbt"><thead><tr><th>치료사</th><th>제안</th><th>전환</th><th>전환율</th><th>보류</th><th>보류율</th><th>거절</th><th>페인8</th><th>페인13</th><th>단독</th></tr></thead><tbody>
-        ${byT.map(x=>`<tr><td>${esc(x.th)}</td><td>${x.n}</td><td>${x.c}</td><td><b>${pc(x.c,x.n)}</b></td><td>${x.h}</td><td>${pc(x.h,x.n)}</td><td>${x.r}</td><td>${x.p8||""}</td><td>${x.p13||""}</td><td>${x.solo||""}</td></tr>`).join("")||`<tr><td colspan="10" class="meta">기록이 없습니다</td></tr>`}
-        ${byT.length?`<tr class="tot"><td>합계</td><td>${n}</td><td>${nC}</td><td>${pc(nC,n)}</td><td>${nH}</td><td>${pc(nH,n)}</td><td>${nR}</td><td>${byT.reduce((s,x)=>s+x.p8,0)}</td><td>${byT.reduce((s,x)=>s+x.p13,0)}</td><td>${byT.reduce((s,x)=>s+x.solo,0)}</td></tr>`:""}</tbody></table></div></section>
+      <section class="panel"><h3>치료사별 누적 <span>전환율 · 보류율 · 처방(8/13/단독/ETF)</span></h3><div class="tbl-box"><table class="ptbt"><thead><tr><th>치료사</th><th>제안</th><th>전환</th><th>전환율</th><th>보류</th><th>보류율</th><th>거절</th><th>페인8</th><th>페인13</th><th>단독</th><th>ETF</th></tr></thead><tbody>
+        ${byT.map(x=>`<tr><td>${esc(x.th)}</td><td>${x.n}</td><td>${x.c}</td><td><b>${pc(x.c,x.n)}</b></td><td>${x.h}</td><td>${pc(x.h,x.n)}</td><td>${x.r}</td><td>${x.p8||""}</td><td>${x.p13||""}</td><td>${x.solo||""}</td><td>${x.etf||""}</td></tr>`).join("")||`<tr><td colspan="11" class="meta">기록이 없습니다</td></tr>`}
+        ${byT.length?`<tr class="tot"><td>합계</td><td>${n}</td><td>${nC}</td><td>${pc(nC,n)}</td><td>${nH}</td><td>${pc(nH,n)}</td><td>${nR}</td><td>${byT.reduce((s,x)=>s+x.p8,0)}</td><td>${byT.reduce((s,x)=>s+x.p13,0)}</td><td>${byT.reduce((s,x)=>s+x.solo,0)}</td><td>${byT.reduce((s,x)=>s+x.etf,0)}</td></tr>`:""}</tbody></table></div></section>
       <section class="panel"><h3>주차별 요약 <span>월~일 기준</span><span class="seg sm" style="margin-left:auto"><button aria-pressed="${st.wk==="sum"}" data-pbw="sum">요약</button><button aria-pressed="${st.wk==="thr"}" data-pbw="thr">치료사별</button></span></h3><div class="tbl-box">
         ${st.wk==="sum"?`<table class="ptbt"><thead><tr><th>주차</th><th>기간</th><th>제안</th><th>전환</th><th>전환율</th><th>보류</th><th>거절</th></tr></thead><tbody>${wks.map(w=>`<tr><td>${w.i}주차</td><td class="num">${md(w.a)}~${md(w.b)}</td><td>${w.n}</td><td>${w.c}</td><td><b>${pc(w.c,w.n)}</b></td><td>${w.h}</td><td>${w.r}</td></tr>`).join("")}<tr class="tot"><td colspan="2">합계</td><td>${n}</td><td>${nC}</td><td>${pc(nC,n)}</td><td>${nH}</td><td>${nR}</td></tr></tbody></table>`
           :`<table class="ptbt"><thead><tr><th>치료사</th>${wks.map(w=>`<th>${w.i}주</th>`).join("")}<th>합계</th></tr></thead><tbody>${byT.map(x=>`<tr><td>${esc(x.th)}</td>${wks.map(w=>{ const L=w.L.filter(y=>y.therapist===x.th); const c=L.filter(y=>y.result==="전환").length; return `<td>${L.length?`${c}/${L.length}`:""}</td>`; }).join("")}<td><b>${x.c}/${x.n}</b></td></tr>`).join("")}</tbody></table><p class="meta" style="margin:6px 0 0">칸 = 전환/제안</p>`}</div></section>
@@ -4256,7 +4256,7 @@ async function renderPtb(){
   $("pbres").onchange=()=>{ st.res=$("pbres").value; renderPtb(); }; $("pbthr").onchange=()=>{ st.thr=$("pbthr").value; renderPtb(); };
   $("pbadd").onclick=()=>ptbDlg(null,thrs);
   main.querySelectorAll("[data-pb]").forEach(tr=>tr.onclick=()=>ptbDlg(ALL.find(x=>x.id===+tr.dataset.pb),thrs));
-  $("pbcsv").onclick=()=>downloadCSV(`도수B전환_${f}_${t}.csv`,[["날짜","차트","이름","재제안","사유","결과","치료사","처방","메모"],...ALL.slice().reverse().map(x=>[x.conv_date,x.chart_no||"",x.patient_name||"",x.re_offer?"재제안":"",x.reason||"",x.result||"",x.therapist||"",x.rx||"",x.memo||""])]);
+  $("pbcsv").onclick=()=>downloadCSV(`도수B_ETF전환_${f}_${t}.csv`,[["날짜","차트","이름","재제안","사유","결과","치료사","처방","메모"],...ALL.slice().reverse().map(x=>[x.conv_date,x.chart_no||"",x.patient_name||"",x.re_offer?"재제안":"",x.reason||"",x.result||"",x.therapist||"",x.rx||"",x.memo||""])]);
 }
 function ptbDlg(x,thrs){ const dlg=$("dlg"); const v=x||{conv_date:kstToday(),result:"전환",rx:"",therapist:S.me.dept==="물리치료"?S.me.name:"",re_offer:false};
   const reasons=[...new Set([...PTB_REASONS,...(v.reason&&!PTB_REASONS.includes(v.reason)?[v.reason]:[])])];
