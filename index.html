@@ -4449,9 +4449,11 @@ const INC_ITEMS=[
   {k:"carm", part:"영상", label:"C-arm인센", src:"C-arm 카운트 (방사선사 · 원장, 감소분 제외)"},
   {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼·변경 제외) · 검사자 선생님 + 처방 원장"},
   /* 물치는 항목·단가별로 (12/5): 기본 인센 = 건당 금액, 일괄 칸에서 바꿀 수 있음 */
-  {k:"dosuA", part:"물치", label:"도수A·입원도수", def:4000,  src:"스케줄 '완료' 중 도수A (자보·산재·입원 포함) · 치료사별"},
-  {k:"dosuB", part:"물치", label:"도수B", def:18200, src:"스케줄 '완료' 중 도수B · 치료사별"},
-  {k:"dosuC", part:"물치", label:"도수C", def:25200, src:"스케줄 '완료' 중 도수C · 치료사별"},
+  {k:"dosuA", part:"물치", label:"도수A·산재·자보·입원·페인", def:4000,  src:"스케줄 '완료' 중 도수A (산재·자보·입원·도수A 페인 포함) · 치료사별"},
+  {k:"dosuB", part:"물치", label:"도수B(페인13)", def:18200, src:"스케줄 '완료' 중 도수B(페인13) · 치료사별"},
+  {k:"dosuC", part:"물치", label:"도수C(페인18)", def:25200, src:"스케줄 '완료' 중 도수C(페인18) · 치료사별"},
+  {k:"dosuB2", part:"물치", label:"도수B(A+페인8)", def:17339, src:"스케줄 '완료' 중 도수B(A+페인8) · 치료사별"},
+  {k:"dosuC2", part:"물치", label:"도수C(A+페인13)", def:24339, src:"스케줄 '완료' 중 도수C(A+페인13) · 치료사별"},
   {k:"shockA",part:"물치", label:"체충A", def:5600,  src:"스케줄 '완료' 중 충격파A (서비스충격파 제외) · 치료사별"},
   {k:"shockB",part:"물치", label:"체충B", def:9100,  src:"스케줄 '완료' 중 충격파B · 치료사별"},
   {k:"mtx",   part:"물치", label:"수기", def:500,   src:"수기치료 카운트 · 이름별"},
@@ -4482,7 +4484,7 @@ async function incAuto(ym){
   (ap.data||[]).forEach(a=>{ const it=a.item||"";
     if(a.kind==="emg"){ if(a.status!=="예약"&&a.status!=="완료") return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.doctor),1,"원장"); return; }   /* 원장 = 처방(담당 원장) 기준 (12/3), 근전도 현황 통계와 같은 기준 */
     if(a.kind!=="pt"||a.status!=="완료") return;
-    const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/인솔|제작/.test(it)?"insole":null; if(k) put(k,a.staff,1,"선생님"); });
+    const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B\(?A\+/.test(t)?"dosuB2":/^도수C\(?A\+/.test(t)?"dosuC2":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/인솔|제작/.test(it)?"insole":null; if(k) put(k,a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
   return {A,opN,visitN,errs};
 }
