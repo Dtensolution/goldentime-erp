@@ -833,6 +833,7 @@ const FX = {};
 const APPT_ENTER_KEEP = ["gt-os","gt-cs"];
 const NIGHT_BR = ["gt-os","gt-cs"];
 const LV_CARRY_BR = ["gt-cs"];
+const LV_HIRE_BR = ["gt-cs","gt-os"];  // 연차관리: 새해에도 지난해 입사일 이어 쓰기 (운정점 12/25, 이월 없이 입사일만)
 const LV_FREE_BR = ["gt-cs"];  // 연차관리 직원 추가: 부서·이름 직접 입력 (철산점 12/23) // 연차관리: 지난해 입사일·남은 연차를 새해로 이어서 보기 (철산점 12/16)
 const SH_CSV_BR = ["gt-os"];   // 전직원 근무 스케줄 CSV 받기 (운정점 12/16)
 const EMG20_BR = ["gt-os"];    // 근전도 예약 20분 단위 (운정점 12/16)
@@ -4641,16 +4642,16 @@ async function renderLeave(){
   const names=[...new Set([...grants.map(g=>g.staff_name),...uses.map(u=>u.staff_name),...staff.filter(s=>s.dept!=="의료진"&&!PLACEHOLDER.test(s.name)&&own(s.name)).map(s=>s.name)])].filter(n=>!HID.has(n)||(LVD&&st.showHid)); /* 연차 기록이 아직 없는 직원(원무·임상병리 등)도 표에 나오게 */
   const asOf=kstToday();
   /* 철산점 12/16: 새해에도 지난해와 이어서 — 입사일은 지난해 기록에서 가져오고, 지난해 남은 연차(마이너스 포함)를 '이월'로 더함 */
-  const CARRY=LV_CARRY_BR.includes(S.branch); let PG=[], PU=[]; const Y0=2026;
-  if(CARRY&&st.year>Y0){ const [a,b]=await Promise.all([ sb.from("leave_grants").select("staff_name,dept,year,hire_date,days,sort").eq("branch_id",S.branch).gte("year",Y0).lt("year",st.year),
+  const CARRY=LV_CARRY_BR.includes(S.branch), HLINK=CARRY||LV_HIRE_BR.includes(S.branch); let PG=[], PU=[]; const Y0=2026;
+  if(HLINK&&st.year>Y0){ const [a,b]=await Promise.all([ sb.from("leave_grants").select("staff_name,dept,year,hire_date,days,sort").eq("branch_id",S.branch).gte("year",Y0).lt("year",st.year),
       sb.from("leave_uses").select("staff_name,use_date,days,kind,approved").eq("branch_id",S.branch).gte("use_date",`${Y0}-01-01`).lt("use_date",`${st.year}-01-01`) ]);
     PG=(a.data||[]).filter(g=>own(g.staff_name)); PU=(b.data||[]).filter(u=>own(u.staff_name)); }
   const prevG=n=>PG.filter(x=>x.staff_name===n).sort((a,b)=>b.year-a.year);
-  const hireOf=(n,g)=>g?.hire_date||(CARRY?prevG(n).find(x=>x.hire_date)?.hire_date:null)||null;
+  const hireOf=(n,g)=>g?.hire_date||(HLINK?prevG(n).find(x=>x.hire_date)?.hire_date:null)||null;
   const leftOf=(n,y)=>{ if(y<Y0) return 0; const g=PG.find(x=>x.staff_name===n&&x.year===y); const h=g?.hire_date||prevG(n).find(x=>x.year<=y&&x.hire_date)?.hire_date||null;
     const L=legalLeave(h,y,asOf); const gr=L?L.days:(g?+g.days:0); const used=PU.filter(u=>u.staff_name===n&&u.use_date.slice(0,4)===String(y)&&u.approved&&u.kind!=="병가").reduce((s,u)=>s+(+u.days),0);
     return leftOf(n,y-1)+gr-used; };
-  if(CARRY) PG.forEach(g=>{ if(!names.includes(g.staff_name)&&!HID.has(g.staff_name)&&staff.some(s=>s.name===g.staff_name)) names.push(g.staff_name); });
+  if(HLINK) PG.forEach(g=>{ if(!names.includes(g.staff_name)&&!HID.has(g.staff_name)&&staff.some(s=>s.name===g.staff_name)) names.push(g.staff_name); });
   let people=names.map(n=>{ const g0=grants.find(x=>x.staff_name===n); const hire=hireOf(n,g0); const g=g0||(hire?{hire_date:hire,dept:prevG(n)[0]?.dept,sort:prevG(n)[0]?.sort,_prev:true}:undefined); const L=legalLeave(hire,st.year,asOf); const u=uses.filter(x=>x.staff_name===n); const used=u.filter(x=>x.approved&&x.kind!=="병가").reduce((s,x)=>s+(+x.days),0); const sick=u.filter(x=>x.approved&&x.kind==="병가").reduce((s,x)=>s+(+x.days),0);
     const grant=L?L.days:(g&&!g._prev?+g.days:0); const carry=CARRY&&st.year>Y0?Math.round(leftOf(n,st.year-1)*100)/100:0;
     return {name:n,dept:g?.dept||u[0]?.dept||staff.find(s=>s.name===n)?.dept||"",g,L,grant,carry,used,sick,pend:u.filter(x=>!x.approved).length,left:carry+grant-used}; })
@@ -5193,6 +5194,7 @@ async function renderMe(){
   const notices=(dr.data||[]).filter(d=>!readSet.has(d.id)&&(seeAll()||d.dept==="공통"||d.dept===me.dept||d.dept==="회의록"));
   let grant0=(gr.data||[])[0], myCarry=0;
   /* 철산점 12/16: 새해에도 지난해 입사일·남은 연차를 이어서 */
+  if(LV_HIRE_BR.includes(S.branch)&&!LV_CARRY_BR.includes(S.branch)&&y>2026&&!grant0){ const {data}=await sb.from("leave_grants").select("year,hire_date").eq("branch_id",S.branch).eq("staff_name",me.name).gte("year",2026).lt("year",y).not("hire_date","is",null).order("year",{ascending:false}).limit(1); if(data?.[0]) grant0={days:0,hire_date:data[0].hire_date}; }
   if(LV_CARRY_BR.includes(S.branch)&&y>2026){ const [a,b]=await Promise.all([ sb.from("leave_grants").select("year,days,hire_date").eq("branch_id",S.branch).eq("staff_name",me.name).gte("year",2026).lt("year",y),
       sb.from("leave_uses").select("use_date,kind,days,approved").eq("branch_id",S.branch).eq("staff_name",me.name).gte("use_date","2026-01-01").lt("use_date",`${y}-01-01`) ]);
     const PG=(a.data||[]).sort((p,q)=>q.year-p.year), PU=b.data||[]; const hOf=yy=>PG.find(x=>x.year<=yy&&x.hire_date)?.hire_date||null;
