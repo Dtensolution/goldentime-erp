@@ -1124,7 +1124,7 @@ function render(){
     if(window.__sbDirty){ if(!confirm("시트 장부에 저장하지 않은 내용이 있습니다. 저장하지 않고 이동할까요?")) return; window.__sbDirty=null; }
     if(S.view==="staff"&&b.dataset.v!=="staff"&&shDirtyN()>0){ if(confirm(`근무표에 저장 안 한 칸이 ${shDirtyN()}개 있습니다.\n[확인] 저장하고 이동 · [취소] 저장하지 않고 이동 (고친 내용은 지워집니다)`)){ const r=await shFlush(); toast(r.fail?`${r.fail}칸 저장 실패: ${r.msg}`:`${r.n}칸 저장했습니다`); } }
     const d=b.dataset.dept, v=b.dataset.v;
-    if(d&&v==="daywork"){ const st=S.dwV ||= {ym:kstToday().slice(0,7),dept:d}; st.dept=d; }
+    if(d&&v==="daywork"){ const st=S.dwV ||= {ym:kstToday().slice(0,7),dept:d}; st.dept=d; st.depts=[d]; }
     if(d&&v==="docs"){ const st=S.docV ||= {dept:d,id:null,q:"",edit:false}; st.dept=d; st.id=null; st.q=""; }
     if(d&&v==="reg"){ const st=S.regV ||= {dept:d,id:null,q:"",month:null,limit:300}; st.dept=d; st.id=null; st.q=""; st.month=null; }
     if(d&&v==="sec"){ S.secSel=d; if(S.regSec){ S.regSec.id=null; S.regSec.q=""; } }
@@ -4238,23 +4238,27 @@ async function dwSync(L,st,R){
 }
 async function renderDaywork(){
   const main=$("main"); killCharts(); const T=kstToday(); const st=S.dwV ||= {ym:T.slice(0,7),dept:""};
-  const lv=S.me.level, all=lv<=3; if(!all) st.dept=S.me.dept||"";
+  const lv=S.me.level, all=lv<=3; if(!all){ st.dept=S.me.dept||""; st.depts=[st.dept]; } st.depts ||= st.dept?[st.dept]:[]; st.q ||= ""; if(all) st.dept=st.depts.length===1?st.depts[0]:"";
   main.innerHTML=`<div class="wrap"><p class="meta">불러오는 중…</p></div>`;
   const R=monthRange(st.ym); const days=R.days;
-  let q=sb.from("daywork").select("*").eq("branch_id",S.branch).eq("ym",st.ym).order("sort").order("id"); if(st.dept) q=q.eq("dept",st.dept);
+  let q=sb.from("daywork").select("*").eq("branch_id",S.branch).eq("ym",st.ym).order("sort").order("id"); if(!all&&st.dept) q=q.eq("dept",st.dept);
   const {data,error}=await q; if(error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(error))}</div></div>`; return; }
-  const L=data||[]; const depts=STAFF_DEPTS.filter(d=>d!=="의료진");
-  let nSync=0; try{ nSync=await dwSync(L,st,R); }catch(e){ console.warn("dwSync",e); } L.sort((a,b)=>(a.sort||0)-(b.sort||0)||a.id-b.id);
+  const L0=data||[]; const depts=STAFF_DEPTS.filter(d=>d!=="의료진");
+  let nSync=0; try{ nSync=await dwSync(L0,{...st,dept:all?"":st.dept},R); }catch(e){ console.warn("dwSync",e); } L0.sort((a,b)=>(a.sort||0)-(b.sort||0)||a.id-b.id);
+  const L=L0.filter(x=>(!st.depts.length||st.depts.includes(x.dept))&&(!st.q||String(x.name).includes(st.q)));
+  const chipD=[...new Set(["간호","물리치료","영상의학","원무",...L0.map(x=>x.dept)])].sort((a,b)=>STAFF_DEPTS.indexOf(a)-STAFF_DEPTS.indexOf(b));
   const tot=L.reduce((s,x)=>s+dwSum(x,days)*(+x.wage||0),0);
   const byD={}; L.forEach(x=>{ const o=byD[x.dept] ||= {n:0,h:0,p:0}; o.n++; const h=dwSum(x,days); o.h+=h; o.p+=h*(+x.wage||0); });
   const dl=d=>{ const w=new Date(`${st.ym}-${String(d).padStart(2,"0")}T00:00:00Z`).getUTCDay(); return {w,t:`${+st.ym.slice(5)}/${d} (${DW_DOW[w]})`}; };
   main.innerHTML=`<div class="wrap">
-    <div class="page-h"><div><h2>일용직 근무${st.dept?` · ${esc(st.dept==="영상의학"?"영상의학(방사선)":st.dept)}`:""}</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다<br><span style="color:#2557a7">■</span> 파란 칸 = 근무 스케줄에서 자동(직원 메모에 '알바'라고 적은 사람 · 13~14시 점심 1시간 뺌) · 손으로 고친 칸은 그대로 둡니다</div></div>
+    <div class="page-h"><div><h2>일용직 근무${st.depts.length?` · ${st.depts.map(d=>esc(d==="영상의학"?"영상의학(방사선)":d)).join(", ")}`:" · 전체"}</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다<br><span style="color:#2557a7">■</span> 파란 칸 = 근무 스케줄에서 자동(직원 메모에 '알바'라고 적은 사람 · 13~14시 점심 1시간 뺌) · 손으로 고친 칸은 그대로 둡니다</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="dwp" aria-label="이전 달">◀</button><b class="num">${R.y}. ${R.m}</b><button class="btn ghost sm" id="dwn" aria-label="다음 달">▶</button>
-        ${all?`<select id="dwd"><option value="">부서 전체</option>${depts.map(d=>`<option ${st.dept===d?"selected":""}>${d}</option>`).join("")}</select>`:`<span class="meta">${esc(st.dept)}</span>`}
+        ${all?"":`<span class="meta">${esc(st.dept)}</span>`}
         <button class="btn ghost sm" id="dwcopy" title="지난달 사람·업무·시급을 그대로 가져옵니다 (시간은 비움)">지난달 사람 불러오기</button>
         <label class="btn ghost sm" style="cursor:pointer" title="지금 쓰는 일용직 엑셀을 그대로 올리면 칸을 채웁니다 (주민번호 줄은 읽지 않음)">📤 엑셀 올리기<input type="file" id="dwup" accept=".xlsx,.xls" hidden></label>
         <button class="btn ghost sm" id="dwx">📥 엑셀 받기</button><button class="btn sm" id="dwadd">+ 사람 추가</button></div></div>
+    ${all?`<div class="chips" style="margin:-4px 0 12px;align-items:center">${["전체",...chipD].map(d=>{ const n=d==="전체"?L0.length:L0.filter(x=>x.dept===d).length; return `<button class="fchip" data-dwc="${esc(d)}" aria-pressed="${d==="전체"?!st.depts.length:st.depts.includes(d)}">${esc(d==="영상의학"?"영상의학(방사선)":d)}${n?` <small>${n}</small>`:""}</button>`; }).join("")}<span class="meta" style="align-self:center">부서를 여러 개 누르면 함께 보입니다</span>
+      <input id="dwq" placeholder="이름 찾기 (Enter)" value="${esc(st.q)}" style="margin-left:auto;height:32px;padding:0 10px;min-width:160px"></div>`:""}
     <div class="ptbk" style="grid-template-columns:repeat(3,1fr)"><div class="lead"><span>인원(칸)</span><b>${L.length}</b><small>같은 사람도 평일·주말 시급이 다르면 칸을 나눠 적습니다</small></div><div><span>총 근무시간</span><b>${Math.round(L.reduce((s,x)=>s+dwSum(x,days),0)*100)/100}시간</b><small>${Object.entries(byD).map(([d,o])=>`${d} ${Math.round(o.h*100)/100}`).join(" · ")||"-"}</small></div><div><span>지급액 합계</span><b>${won(Math.round(tot))}원</b><small>${Object.entries(byD).map(([d,o])=>`${d} ${won(Math.round(o.p))}`).join(" · ")||"-"}</small></div></div>
     ${L.length?`<div class="dwwrap"><table class="dwt"><thead><tr><th class="dwh">성명</th>${L.map(x=>`<th><input class="dwin nm" data-dwf="name" data-id="${x.id}" value="${esc(x.name)}" aria-label="성명"></th>`).join("")}</tr>
       ${all?`<tr><th class="dwh">부서</th>${L.map(x=>`<td><select class="dwin" data-dwf="dept" data-id="${x.id}">${[...new Set([...depts,x.dept])].map(d=>`<option ${x.dept===d?"selected":""}>${esc(d)}</option>`).join("")}</select></td>`).join("")}</tr>`:""}
@@ -4269,7 +4273,9 @@ async function renderDaywork(){
   const reload=()=>renderDaywork();
   $("dwp").onclick=()=>{ const [y,m]=st.ym.split("-").map(Number); st.ym=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7); reload(); };
   $("dwn").onclick=()=>{ const [y,m]=st.ym.split("-").map(Number); st.ym=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7); reload(); };
-  if($("dwd")) $("dwd").onchange=()=>{ st.dept=$("dwd").value; reload(); };
+  main.querySelectorAll("[data-dwc]").forEach(b=>b.onclick=()=>{ const d=b.dataset.dwc; if(d==="전체") st.depts=[]; else st.depts=st.depts.includes(d)?st.depts.filter(x=>x!==d):[...st.depts,d]; reload(); });
+  if($("dwq")) $("dwq").onkeydown=e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); st.q=$("dwq").value.trim(); reload(); } };
+  if($("dwq")) $("dwq").addEventListener("search",()=>{ st.q=""; reload(); });
   const defDept=()=>st.dept||(all?"간호":S.me.dept);
   $("dwadd").onclick=()=>{ const dlg=$("dlg"); const dd=defDept();
     dlg.innerHTML=`<form method="dialog" class="ptbdlg"><h3 style="margin:0 0 10px">일용직 추가 · ${R.m}월</h3>
@@ -4282,12 +4288,12 @@ async function renderDaywork(){
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" value="cancel" formnovalidate>닫기</button><button class="btn" id="dw_ok">추가</button></div></form>`;
     dlg.showModal(); setTimeout(()=>$("dw_n").focus(),50);
     $("dw_ok").onclick=async e=>{ e.preventDefault(); const name=$("dw_n").value.trim(); if(!name) return $("dw_e").textContent="성명을 적어 주세요";
-      const {error}=await sb.from("daywork").insert({branch_id:S.branch,ym:st.ym,dept:$("dw_d").value||dd,name,job:$("dw_j").value.trim()||null,wage:+$("dw_w").value.replace(/[^\d]/g,"")||0,note:$("dw_m").value.trim()||null,hours:{},sort:(L.at(-1)?.sort||0)+1,created_name:S.me.name});
+      const {error}=await sb.from("daywork").insert({branch_id:S.branch,ym:st.ym,dept:$("dw_d").value||dd,name,job:$("dw_j").value.trim()||null,wage:+$("dw_w").value.replace(/[^\d]/g,"")||0,note:$("dw_m").value.trim()||null,hours:{},sort:(L0.at(-1)?.sort||0)+1,created_name:S.me.name});
       if(error) return $("dw_e").textContent=errMsg(error); dlg.close(); toast(`${name} 칸을 추가했습니다 — 날짜 칸에 시간을 적어 주세요`); reload(); }; };
   if($("dwadd2")) $("dwadd2").onclick=()=>$("dwadd").click();
   $("dwcopy").onclick=async()=>{ const [y,m]=st.ym.split("-").map(Number); const pv=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
     let q2=sb.from("daywork").select("dept,name,job,wage,note,sort").eq("branch_id",S.branch).eq("ym",pv).order("sort"); if(st.dept) q2=q2.eq("dept",st.dept); const {data:P,error:e1}=await q2; if(e1) return toast(errMsg(e1));
-    const have=new Set(L.map(x=>x.dept+"|"+x.name+"|"+(x.job||""))); const add=(P||[]).filter(x=>!have.has(x.dept+"|"+x.name+"|"+(x.job||""))).map(x=>({...x,branch_id:S.branch,ym:st.ym,hours:{},created_name:S.me.name}));
+    const have=new Set(L0.map(x=>x.dept+"|"+x.name+"|"+(x.job||""))); const add=(P||[]).filter(x=>!have.has(x.dept+"|"+x.name+"|"+(x.job||""))).map(x=>({...x,branch_id:S.branch,ym:st.ym,hours:{},created_name:S.me.name}));
     if(!add.length) return toast("지난달에 가져올 사람이 없습니다"); const {error}=await sb.from("daywork").insert(add); if(error) return toast(errMsg(error)); toast(`${add.length}칸을 가져왔습니다`); reload(); };
   const T0={}; const save=(id,patch)=>{ clearTimeout(T0[id+Object.keys(patch)[0]]); T0[id+Object.keys(patch)[0]]=setTimeout(async()=>{ const {error}=await sb.from("daywork").update({...patch,updated_at:new Date().toISOString()}).eq("id",id); if(error) toast(errMsg(error)); },350); };
   const recalc=x=>{ const h=dwSum(x,days); $("dws"+x.id).innerHTML=`<b>${h}</b>`; $("dwp"+x.id).innerHTML=`<b>${won(Math.round(h*(+x.wage||0)))}</b>`; };
@@ -4303,7 +4309,7 @@ async function renderDaywork(){
       put(10+days,0,"합계"); put(10+days,1,Math.round(tot));
       for(let i=0;i<A.length;i++) A[i]=Array.from({length:Math.max(2,W*3)},(_,k)=>A[i]?.[k]??"");
       const ws=X.utils.aoa_to_sheet(A); ws["!cols"]=Array.from({length:W*3},(_,k)=>({wch:k%3===2?3:12})); const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,"일용직");
-      X.writeFile(wb,`일용직_${st.dept||"전체"}_${R.m}월.xlsx`); toast("주민번호 칸은 비워 두었습니다 — 제출 전에 직접 적어 주세요"); }catch(e){ toast(e.message||String(e)); } };
+      X.writeFile(wb,`일용직_${st.depts.join("·")||"전체"}_${R.m}월.xlsx`); toast("주민번호 칸은 비워 두었습니다 — 제출 전에 직접 적어 주세요"); }catch(e){ toast(e.message||String(e)); } };
   /* 엑셀 올리기: '성명' 칸을 찾아 사람별로 읽음 · 주민번호 줄은 건너뜀 */
   $("dwup").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; try{ const X=await loadXLSX(); const wb=X.read(await f.arrayBuffer(),{type:"array",cellDates:false}); const ws=wb.Sheets[wb.SheetNames[0]];
       const A=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}); const out=[], skipped=[];
@@ -4318,9 +4324,9 @@ async function renderDaywork(){
         if(other&&!same){ skipped.push(name); continue; }
         if(!wage&&pay&&tH) wage=Math.round(pay/tH);
         const dept=st.dept||(/간호/.test(job)?"간호":/물리/.test(job)?"물리치료":/원무/.test(job)?"원무":/병동/.test(job)?"병동":/방사|영상/.test(job)?"영상의학":/수술/.test(job)?"수술":defDept());
-        out.push({branch_id:S.branch,ym:st.ym,dept,name,job:job||null,wage,hours,note:note||null,sort:out.length+1+(L.at(-1)?.sort||0),created_name:S.me.name}); }
+        out.push({branch_id:S.branch,ym:st.ym,dept,name,job:job||null,wage,hours,note:note||null,sort:out.length+1+(L0.at(-1)?.sort||0),created_name:S.me.name}); }
       const ok=out.filter(x=>Object.keys(x.hours).length||x.wage); if(!out.length) return toast("'성명' 칸을 찾지 못했습니다");
-      const have=new Set(L.map(x=>x.name+"|"+(x.job||""))); const add=out.filter(x=>!have.has(x.name+"|"+(x.job||"")));
+      const have=new Set(L0.map(x=>x.name+"|"+(x.job||""))); const add=out.filter(x=>!have.has(x.name+"|"+(x.job||"")));
       if(!add.length) return toast("이미 같은 사람·업무 칸이 있습니다 (중복은 넣지 않음)");
       const {error}=await sb.from("daywork").insert(add); if(error) return toast(errMsg(error)); toast(`${add.length}칸을 넣었습니다${skipped.length?` · 다른 달 날짜라 건너뜀: ${skipped.join(", ")}`:""}${out.length>add.length?` · 이미 있는 ${out.length-add.length}칸은 건너뜀`:""}${ok.length<out.length?` · 시간이 빈 칸 ${out.length-ok.length}개`:""}`); reload(); }catch(err){ toast(err.message||String(err)); } };
 }
