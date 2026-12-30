@@ -700,7 +700,7 @@ dialog:has(.ptbdlg),dialog:has(.addlg){width:min(580px,94vw)}.ptbdlg,.addlg{widt
 .ptbt.rec td,.ptbt.rec th{text-align:left}.ptbt.rec td:nth-child(n+5):nth-child(-n+8),.ptbt.rec th:nth-child(n+5):nth-child(-n+8){text-align:center}.ptbt.rec td:last-child{white-space:normal;min-width:200px}.ptbt.rec tbody tr{cursor:pointer}.ptbt.rec tbody tr:hover td{background:var(--accent-soft)}
 .ptbo{color:var(--good);font-weight:800}.ptbh{color:#e08a1e;font-weight:800}.ptbx{color:var(--bad);font-weight:800}.ptbre{font-size:10.5px;background:#fff1c2;color:#8a5a00;border-radius:6px;padding:0 5px}
 .ptbtab button b{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--line);font-size:11px}.ptbtab button[aria-pressed=true] b{background:#5b3aa6;color:#fff}.ptbbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:14px}.ptbtag{font-size:11px;border-radius:8px;padding:1px 7px;background:#ece4fb;color:#5b3aa6;white-space:nowrap}.ptbtag.e{background:#dff5f7;color:#16747f}.ptbhint{margin:10px 0 0;padding:9px 12px;border:1px solid #bfe3ee;background:#eef8fb;border-radius:8px;font-size:12.5px;color:#245}
-.dwwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:12px;background:var(--surface)}.dwt{width:auto!important;border-collapse:separate;border-spacing:0;font-size:13px}.dwt th,.dwt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:2px 4px;min-width:118px;width:150px;max-width:180px;background:var(--surface)}.dwt th.dwh{position:sticky;left:0;z-index:2;min-width:86px;text-align:left;padding:4px 8px;background:#f6f7f9;font-weight:600;font-size:12.5px}.dwt thead th,.dwt thead td{position:sticky;z-index:1}.dwt thead tr:first-child th{top:0;background:#eef3fb}.dwt thead tr:first-child th.dwh{z-index:3}.dwt tr.sun th.dwh{color:#c0392b}.dwt tr.sat th.dwh{color:#2557a7}.dwt tr.sun td,.dwt tr.sat td{background:#fbfbfd}.dwin{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;height:26px;padding:0 6px;border-radius:6px;font:inherit}.dwin:hover{border-color:var(--line)}.dwin:focus{border-color:#5b8def;background:#fff;outline:0}.dwin.num{text-align:right}.dwin.nm{font-weight:700}.dwin.h:not(:placeholder-shown){}.dwt tfoot td,.dwt tfoot th{background:#f6f7f9}
+.dwwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:12px;background:var(--surface)}.dwt{width:auto!important;border-collapse:separate;border-spacing:0;font-size:13px}.dwt th,.dwt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:2px 4px;min-width:118px;width:150px;max-width:180px;background:var(--surface)}.dwt th.dwh{position:sticky;left:0;z-index:2;min-width:86px;text-align:left;padding:4px 8px;background:#f6f7f9;font-weight:600;font-size:12.5px}.dwt thead th,.dwt thead td{position:sticky;z-index:1}.dwt thead tr:first-child th{top:0;background:#eef3fb}.dwt thead tr:first-child th.dwh{z-index:3}.dwt tr.sun th.dwh{color:#c0392b}.dwt tr.sat th.dwh{color:#2557a7}.dwt tr.sun td,.dwt tr.sat td{background:#fbfbfd}.dwin{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;height:26px;padding:0 6px;border-radius:6px;font:inherit}.dwin:hover{border-color:var(--line)}.dwin:focus{border-color:#5b8def;background:#fff;outline:0}.dwin.num{text-align:right}.dwin.nm{font-weight:700}.dwin[data-auto]{background:#e8f0fd;color:#2557a7}.dwt tfoot td,.dwt tfoot th{background:#f6f7f9}
 .ptbrx{font-size:11.5px;border-radius:8px;padding:1px 8px;background:#ece4fb;color:#5b3aa6}.ptbrx.a{background:#e4f0fb;color:#24588a}.ptbrx.u{background:#f1f1f1;color:#777}.ptbrx.s{background:#e3f6ea;color:#1f7a3f}.ptbrx.e{background:#fde9d6;color:#a4520c}
 .seg.sm button{padding:2px 10px;font-size:12px}
 /* 입원 스케줄러 */
@@ -4207,6 +4207,35 @@ function legalLeave(hire,year,asOf){ if(!hire||!/^\d{4}-\d{2}-\d{2}$/.test(hire)
 const DW_BR=["gt-os"];
 const DW_DOW="일월화수목금토";
 function dwSum(x,days){ let h=0; for(let d=1;d<=days;d++){ const v=+(x.hours||{})[String(d).padStart(2,"0")]||0; h+=v; } return Math.round(h*100)/100; }
+/* 12/30: 근무 스케줄에서 메모에 '알바'라고 적힌 직원 → 근무시간을 일용직 칸에 자동으로 채움 · 13~14시 점심을 통째로 지나면 1시간 뺌 · 손으로 고친 날은 건드리지 않음 */
+function dwShiftMin(v,codes){ v=String(v||"").trim(); if(!v) return 0; const c=codes[v]; if(c){ if(c.is_off||c.start_min==null||c.end_min==null) return 0; return [c.start_min,c.end_min]; }
+  const m=v.match(/^(\d{1,2})(?::?(\d{2}))?\s*[-~]\s*(\d{1,2})(?::?(\d{2}))?$/); if(!m) return 0; const a=+m[1]*60+(+m[2]||0), b=+m[3]*60+(+m[4]||0); return b>a?[a,b]:0; }
+function dwShiftH(v,codes){ const m=dwShiftMin(v,codes); if(!m) return 0; let min=m[1]-m[0]; if(m[0]<=OT_LUNCH[0]&&m[1]>=OT_LUNCH[1]) min-=OT_LUNCH[1]-OT_LUNCH[0]; return Math.max(0,Math.round(min/60*100)/100); }
+async function dwSync(L,st,R){
+  let q=sb.from("staff").select("id,name,dept,memo,active").eq("branch_id",S.branch).ilike("memo","%알바%"); if(st.dept) q=q.eq("dept",st.dept);
+  const {data:SF,error:e0}=await q; if(e0||!(SF||[]).length) return 0;
+  const ids=SF.map(x=>x.id);
+  const [shr,cr]=await Promise.all([ sb.from("shifts").select("staff_id,work_date,value").eq("branch_id",S.branch).in("staff_id",ids).gte("work_date",R.start).lte("work_date",R.end),
+    sb.from("shift_codes").select("code,start_min,end_min,is_off").eq("branch_id",S.branch) ]); if(shr.error) return 0;
+  const codes=Object.fromEntries((cr.data||[]).map(c=>[c.code,c]));
+  const prevW={}; { const {data:pv}=await sb.from("daywork").select("name,dept,job,wage,ym").eq("branch_id",S.branch).lt("ym",st.ym).in("name",SF.map(x=>x.name)).order("ym",{ascending:false}); (pv||[]).forEach(x=>{ const k=x.dept+"|"+x.name; (prevW[k] ||= []).push(x); }); }
+  let changed=0;
+  for(const sf of SF){ const H={}; (shr.data||[]).filter(s=>s.staff_id===sf.id).forEach(s=>{ const h=dwShiftH(s.value,codes); if(h) H[s.work_date.slice(8)]=h; });
+    let rows=L.filter(x=>x.dept===sf.dept&&x.name===sf.name);
+    if(!rows.length){ if(!Object.keys(H).length) continue; const pv=prevW[sf.dept+"|"+sf.name]||[]; const lastYm=pv[0]?.ym; const base=pv.filter(x=>x.ym===lastYm);
+      const mk=(base.length?base:[{job:null,wage:0}]).map((b,i)=>({branch_id:S.branch,ym:st.ym,dept:sf.dept,name:sf.name,job:b.job||null,wage:+b.wage||0,hours:{},auto:[],staff_id:sf.id,sort:(L.at(-1)?.sort||0)+1+i,created_name:"근무스케줄 자동"}));
+      const {data:ins,error}=await sb.from("daywork").insert(mk).select(); if(error) continue; L.push(...(ins||mk)); rows=L.filter(x=>x.dept===sf.dept&&x.name===sf.name); changed++; }
+    const wk=rows.find(x=>/평일/.test(x.job||"")), we=rows.find(x=>/주말|토|일요/.test(x.job||""));
+    const target=dd=>{ const w=new Date(`${st.ym}-${dd}T00:00:00Z`).getUTCDay(); if(wk&&we) return (w===0||w===6)?we:wk; return rows[0]; };
+    const upd=new Map();
+    for(let d=1;d<=R.days;d++){ const dd=String(d).padStart(2,"0"); const t=target(dd);
+      rows.forEach(x=>{ const A=new Set(x.auto||[]); const has=x.hours&&x.hours[dd]!=null;
+        if(x===t){ if(H[dd]){ if(!has||A.has(dd)){ if(!has||+x.hours[dd]!==H[dd]||!A.has(dd)){ x.hours={...(x.hours||{}),[dd]:H[dd]}; A.add(dd); x.auto=[...A]; upd.set(x.id,x); } } }
+          else if(has&&A.has(dd)){ const h={...x.hours}; delete h[dd]; x.hours=h; A.delete(dd); x.auto=[...A]; upd.set(x.id,x); } }
+        else if(has&&A.has(dd)){ const h={...x.hours}; delete h[dd]; x.hours=h; A.delete(dd); x.auto=[...A]; upd.set(x.id,x); } }); }
+    for(const x of upd.values()){ const {error}=await sb.from("daywork").update({hours:x.hours,auto:x.auto,staff_id:sf.id,updated_at:new Date().toISOString()}).eq("id",x.id); if(!error) changed++; } }
+  return changed;
+}
 async function renderDaywork(){
   const main=$("main"); killCharts(); const T=kstToday(); const st=S.dwV ||= {ym:T.slice(0,7),dept:""};
   const lv=S.me.level, all=lv<=3; if(!all) st.dept=S.me.dept||"";
@@ -4215,11 +4244,12 @@ async function renderDaywork(){
   let q=sb.from("daywork").select("*").eq("branch_id",S.branch).eq("ym",st.ym).order("sort").order("id"); if(st.dept) q=q.eq("dept",st.dept);
   const {data,error}=await q; if(error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(error))}</div></div>`; return; }
   const L=data||[]; const depts=STAFF_DEPTS.filter(d=>d!=="의료진");
+  let nSync=0; try{ nSync=await dwSync(L,st,R); }catch(e){ console.warn("dwSync",e); } L.sort((a,b)=>(a.sort||0)-(b.sort||0)||a.id-b.id);
   const tot=L.reduce((s,x)=>s+dwSum(x,days)*(+x.wage||0),0);
   const byD={}; L.forEach(x=>{ const o=byD[x.dept] ||= {n:0,h:0,p:0}; o.n++; const h=dwSum(x,days); o.h+=h; o.p+=h*(+x.wage||0); });
   const dl=d=>{ const w=new Date(`${st.ym}-${String(d).padStart(2,"0")}T00:00:00Z`).getUTCDay(); return {w,t:`${+st.ym.slice(5)}/${d} (${DW_DOW[w]})`}; };
   main.innerHTML=`<div class="wrap">
-    <div class="page-h"><div><h2>일용직 근무${st.dept?` · ${esc(st.dept==="영상의학"?"영상의학(방사선)":st.dept)}`:""}</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다</div></div>
+    <div class="page-h"><div><h2>일용직 근무${st.dept?` · ${esc(st.dept==="영상의학"?"영상의학(방사선)":st.dept)}`:""}</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다<br><span style="color:#2557a7">■</span> 파란 칸 = 근무 스케줄에서 자동(직원 메모에 '알바'라고 적은 사람 · 13~14시 점심 1시간 뺌) · 손으로 고친 칸은 그대로 둡니다</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="dwp" aria-label="이전 달">◀</button><b class="num">${R.y}. ${R.m}</b><button class="btn ghost sm" id="dwn" aria-label="다음 달">▶</button>
         ${all?`<select id="dwd"><option value="">부서 전체</option>${depts.map(d=>`<option ${st.dept===d?"selected":""}>${d}</option>`).join("")}</select>`:`<span class="meta">${esc(st.dept)}</span>`}
         <button class="btn ghost sm" id="dwcopy" title="지난달 사람·업무·시급을 그대로 가져옵니다 (시간은 비움)">지난달 사람 불러오기</button>
@@ -4230,7 +4260,7 @@ async function renderDaywork(){
       ${all?`<tr><th class="dwh">부서</th>${L.map(x=>`<td><select class="dwin" data-dwf="dept" data-id="${x.id}">${[...new Set([...depts,x.dept])].map(d=>`<option ${x.dept===d?"selected":""}>${esc(d)}</option>`).join("")}</select></td>`).join("")}</tr>`:""}
       <tr><th class="dwh">업무</th>${L.map(x=>`<td><input class="dwin" data-dwf="job" data-id="${x.id}" value="${esc(x.job||"")}" placeholder="예: 간호(주말)"></td>`).join("")}</tr>
       <tr><th class="dwh">시급</th>${L.map(x=>`<td><input class="dwin num" data-dwf="wage" data-id="${x.id}" value="${x.wage||""}" inputmode="numeric" placeholder="원"></td>`).join("")}</tr></thead><tbody>
-      ${[...Array(days)].map((_,i)=>{ const d=i+1, k=String(d).padStart(2,"0"), D=dl(d); return `<tr class="${D.w===0?"sun":D.w===6?"sat":""}"><th class="dwh">${D.t}</th>${L.map(x=>`<td><input class="dwin num h" data-dwh="${k}" data-id="${x.id}" value="${(x.hours||{})[k]??""}" inputmode="decimal"></td>`).join("")}</tr>`; }).join("")}
+      ${[...Array(days)].map((_,i)=>{ const d=i+1, k=String(d).padStart(2,"0"), D=dl(d); return `<tr class="${D.w===0?"sun":D.w===6?"sat":""}"><th class="dwh">${D.t}</th>${L.map(x=>`<td><input class="dwin num h" data-dwh="${k}" data-id="${x.id}" value="${(x.hours||{})[k]??""}" inputmode="decimal"${(x.auto||[]).includes(k)?` data-auto="1" title="근무 스케줄에서 자동 (고치면 손으로 적은 값으로 바뀜)"`:""}></td>`).join("")}</tr>`; }).join("")}
       </tbody><tfoot><tr><th class="dwh">계 (시간)</th>${L.map(x=>`<td class="num" id="dws${x.id}"><b>${dwSum(x,days)}</b></td>`).join("")}</tr>
       <tr><th class="dwh">지급액</th>${L.map(x=>`<td class="num" id="dwp${x.id}"><b>${won(Math.round(dwSum(x,days)*(+x.wage||0)))}</b></td>`).join("")}</tr>
       <tr><th class="dwh">비고</th>${L.map(x=>`<td><input class="dwin" data-dwf="note" data-id="${x.id}" value="${esc(x.note||"")}"></td>`).join("")}</tr>
@@ -4261,7 +4291,7 @@ async function renderDaywork(){
     if(!add.length) return toast("지난달에 가져올 사람이 없습니다"); const {error}=await sb.from("daywork").insert(add); if(error) return toast(errMsg(error)); toast(`${add.length}칸을 가져왔습니다`); reload(); };
   const T0={}; const save=(id,patch)=>{ clearTimeout(T0[id+Object.keys(patch)[0]]); T0[id+Object.keys(patch)[0]]=setTimeout(async()=>{ const {error}=await sb.from("daywork").update({...patch,updated_at:new Date().toISOString()}).eq("id",id); if(error) toast(errMsg(error)); },350); };
   const recalc=x=>{ const h=dwSum(x,days); $("dws"+x.id).innerHTML=`<b>${h}</b>`; $("dwp"+x.id).innerHTML=`<b>${won(Math.round(h*(+x.wage||0)))}</b>`; };
-  main.querySelectorAll("[data-dwh]").forEach(inp=>inp.oninput=()=>{ const x=L.find(y=>y.id===+inp.dataset.id); const v=inp.value.trim(); x.hours={...(x.hours||{})}; if(v===""||isNaN(+v)) delete x.hours[inp.dataset.dwh]; else x.hours[inp.dataset.dwh]=+v; recalc(x); save(x.id,{hours:x.hours}); });
+  main.querySelectorAll("[data-dwh]").forEach(inp=>inp.oninput=()=>{ const x=L.find(y=>y.id===+inp.dataset.id); const v=inp.value.trim(); x.hours={...(x.hours||{})}; if(v===""||isNaN(+v)) delete x.hours[inp.dataset.dwh]; else x.hours[inp.dataset.dwh]=+v; const au=(x.auto||[]).filter(k=>k!==inp.dataset.dwh); const ch=au.length!==(x.auto||[]).length; x.auto=au; if(ch){ inp.removeAttribute("data-auto"); inp.removeAttribute("title"); } recalc(x); save(x.id,ch?{hours:x.hours,auto:au}:{hours:x.hours}); });
   main.querySelectorAll("[data-dwf]").forEach(inp=>{ const ev=inp.tagName==="SELECT"?"onchange":"oninput"; inp[ev]=()=>{ const x=L.find(y=>y.id===+inp.dataset.id); const f=inp.dataset.dwf; let v=inp.value; if(f==="wage"){ v=+String(v).replace(/[^\d]/g,"")||0; } else v=v.trim()||(f==="name"?"이름 없음":null); x[f]=v; if(f==="wage") recalc(x); save(x.id,{[f]:v}); if(f==="dept"&&st.dept) setTimeout(reload,400); }; });
   main.querySelectorAll("[data-dwdel]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="한 번 더 누르면 삭제"; return; } const {error}=await sb.from("daywork").delete().eq("id",+b.dataset.dwdel); if(error) return toast(errMsg(error)); reload(); });
   /* 엑셀 받기: 올리던 양식 그대로 (사람별 3칸 · 주민번호 줄은 비워 둠) */
