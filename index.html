@@ -4233,13 +4233,26 @@ async function renderDaywork(){
       <tr><th class="dwh">지급액</th>${L.map(x=>`<td class="num" id="dwp${x.id}"><b>${won(Math.round(dwSum(x,days)*(+x.wage||0)))}</b></td>`).join("")}</tr>
       <tr><th class="dwh">비고</th>${L.map(x=>`<td><input class="dwin" data-dwf="note" data-id="${x.id}" value="${esc(x.note||"")}"></td>`).join("")}</tr>
       <tr><th class="dwh"></th>${L.map(x=>`<td><button class="linkbtn" data-dwdel="${x.id}" style="color:var(--bad);font-size:12px">칸 삭제</button></td>`).join("")}</tr></tfoot></table></div>`
-    :`<div class="empty">${R.m}월 일용직 기록이 없습니다. [+ 사람 추가]나 [지난달 사람 불러오기], [엑셀 올리기]로 시작하세요.</div>`}</div>`;
+    :`<div class="empty">${R.m}월 일용직 기록이 없습니다.<br><button class="btn" id="dwadd2" style="margin-top:10px">+ 사람 추가해서 직접 입력하기</button><p class="meta" style="margin:8px 0 0">지난달 사람 불러오기나 엑셀 올리기로도 시작할 수 있습니다</p></div>`}</div>`;
   const reload=()=>renderDaywork();
   $("dwp").onclick=()=>{ const [y,m]=st.ym.split("-").map(Number); st.ym=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7); reload(); };
   $("dwn").onclick=()=>{ const [y,m]=st.ym.split("-").map(Number); st.ym=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7); reload(); };
   if($("dwd")) $("dwd").onchange=()=>{ st.dept=$("dwd").value; reload(); };
   const defDept=()=>st.dept||(all?"간호":S.me.dept);
-  $("dwadd").onclick=async()=>{ const {error}=await sb.from("daywork").insert({branch_id:S.branch,ym:st.ym,dept:defDept(),name:"새 일용직",sort:(L.at(-1)?.sort||0)+1,created_name:S.me.name}); if(error) return toast(errMsg(error)); reload(); };
+  $("dwadd").onclick=()=>{ const dlg=$("dlg"); const dd=defDept();
+    dlg.innerHTML=`<form method="dialog" class="ptbdlg"><h3 style="margin:0 0 10px">일용직 추가 · ${R.m}월</h3>
+      <div class="adf"><div class="field"><label for="dw_n">성명</label><input id="dw_n" autocomplete="off"></div>
+        <div class="field"><label for="dw_d">부서</label>${all?`<select id="dw_d">${depts.map(d=>`<option ${dd===d?"selected":""}>${d}</option>`).join("")}</select>`:`<input id="dw_d" value="${esc(dd)}" readonly>`}</div>
+        <div class="field"><label for="dw_j">업무</label><input id="dw_j" placeholder="예: 간호(주말)"></div>
+        <div class="field"><label for="dw_w">시급 (원)</label><input id="dw_w" inputmode="numeric" placeholder="예: 15000"></div>
+        <div class="field" style="grid-column:1/-1"><label for="dw_m">비고</label><input id="dw_m"></div></div>
+      <p class="meta" style="margin:4px 0 8px">추가하면 표에 칸이 생깁니다. 날짜 칸에 근무시간을 바로 적으면 계·지급액이 자동으로 나옵니다.</p><p class="err" id="dw_e"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" value="cancel" formnovalidate>닫기</button><button class="btn" id="dw_ok">추가</button></div></form>`;
+    dlg.showModal(); setTimeout(()=>$("dw_n").focus(),50);
+    $("dw_ok").onclick=async e=>{ e.preventDefault(); const name=$("dw_n").value.trim(); if(!name) return $("dw_e").textContent="성명을 적어 주세요";
+      const {error}=await sb.from("daywork").insert({branch_id:S.branch,ym:st.ym,dept:$("dw_d").value||dd,name,job:$("dw_j").value.trim()||null,wage:+$("dw_w").value.replace(/[^\d]/g,"")||0,note:$("dw_m").value.trim()||null,hours:{},sort:(L.at(-1)?.sort||0)+1,created_name:S.me.name});
+      if(error) return $("dw_e").textContent=errMsg(error); dlg.close(); toast(`${name} 칸을 추가했습니다 — 날짜 칸에 시간을 적어 주세요`); reload(); }; };
+  if($("dwadd2")) $("dwadd2").onclick=()=>$("dwadd").click();
   $("dwcopy").onclick=async()=>{ const [y,m]=st.ym.split("-").map(Number); const pv=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
     let q2=sb.from("daywork").select("dept,name,job,wage,note,sort").eq("branch_id",S.branch).eq("ym",pv).order("sort"); if(st.dept) q2=q2.eq("dept",st.dept); const {data:P,error:e1}=await q2; if(e1) return toast(errMsg(e1));
     const have=new Set(L.map(x=>x.dept+"|"+x.name+"|"+(x.job||""))); const add=(P||[]).filter(x=>!have.has(x.dept+"|"+x.name+"|"+(x.job||""))).map(x=>({...x,branch_id:S.branch,ym:st.ym,hours:{},created_name:S.me.name}));
