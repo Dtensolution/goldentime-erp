@@ -1095,8 +1095,9 @@ function render(){
   if(TCAL_BR.includes(S.branch)&&S.tcalFor!==S.branch+"|"+S.me.user_id){ S.tcalFor=S.branch+"|"+S.me.user_id; S.tcalOk=false; sb.from("team_cal_members").select("user_id").eq("branch_id",S.branch).eq("user_id",S.me.user_id).then(({data,error})=>{ if(error) console.warn("team_cal_members",error); if((data||[]).length){ S.tcalOk=true; render(); } }); }
   add("me"); add("dash"); if(tcalSee()) items.push({id:"tcal",label:"📅 일정 달력",dept:null,grp:null});
   grp("근무 · 인사 (공용)",g=>(S.branch==="gt-os"?["staff","leave","ot"]:["staff","ot","leave"]).forEach(id=>add(id,{grp:g})));
-  grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); if(csCommon()) ["cal","paths","parts"].forEach(id=>add(id,{grp:g})); if(CMPL_BR.includes(S.branch)) items.push({id:"cmpl",label:"📣 컴플레인 기록",dept:null,grp:g}); if(DW_BR.includes(S.branch)) items.push({id:"daywork",label:"🧾 일용직 근무",dept:null,grp:g}); else add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
-  const addAdmit=(d,g)=>{ if(d==="병동"&&ADMIT_BR.includes(S.branch)) items.push({id:"admit",label:"🛏 입원 스케줄러",dept:null,grp:g}); if(d==="물리치료"&&ptbSee()) items.push({id:"ptb",label:"도수B, ETF 전환",dept:null,grp:g}); };
+  grp("공통",g=>{ if(ENTRY_ALL.includes(S.branch)) add("entry",{grp:g}); if(AMPM_BR.includes(S.branch)) add("ampm",{grp:g}); if(csCommon()) ["cal","paths","parts"].forEach(id=>add(id,{grp:g})); if(CMPL_BR.includes(S.branch)) items.push({id:"cmpl",label:"📣 컴플레인 기록",dept:null,grp:g}); else add("docs",{dept:"공통",label:"공통 게시판",grp:g}); add("info",{grp:g}); });
+  const DW_DEPTS=["간호","물리치료","영상의학","원무"];  /* 일용직 근무: 부서 메뉴 안에 (운정점 12/30) */
+  const addAdmit=(d,g)=>{ if(DW_BR.includes(S.branch)&&DW_DEPTS.includes(d)) items.push({id:"daywork",label:"🧾 일용직 근무",dept:d,grp:g}); if(d==="병동"&&ADMIT_BR.includes(S.branch)) items.push({id:"admit",label:"🛏 입원 스케줄러",dept:null,grp:g}); if(d==="물리치료"&&ptbSee()) items.push({id:"ptb",label:"도수B, ETF 전환",dept:null,grp:g}); };
   if(full||S.me.level<=3) ["원무","물리치료","간호","병동","수술","영상의학","임상병리","청구","의료진"].forEach(d=>grp(d,g=>{ (DEPT_FN[d]||[]).forEach(id=>add(id,{grp:g})); addAdmit(d,g); deptTools(d,g); }));
   else if(S.me.dept!=="경영지원"){ const md=menuDept()==="의사"?"의료진":(S.me.dept||"내 부서"); grp(md,g=>{ addAdmit(md,g); ["entry","dpay","cal","paths","parts","resv","upload","spt","cons","manual","dscnt","semg","carm","std","perf"].forEach(id=>add(id,{grp:g})); deptTools(md,g);
       if(toolOk(md)) ["docs","reg","inv"].forEach(id=>{ if(!items.some(x=>x.id===id&&x.dept!=="공통"&&x.dept!=="회의록")) add(id,{grp:g}); }); }); }
@@ -1105,7 +1106,7 @@ function render(){
   grp("경영 · 관리",g=>["perf","pl","ad","report","wkppt","pay","goals","users","log"].forEach(id=>{ if(!items.some(x=>x.id===id)) add(id,{grp:g}); }));
   { const ord=S.prefs?.navOrd||[]; if(ord.length){ const head=[], ch=[]; let cur=null; items.forEach(i=>{ if(i.sep){ cur={k:i.sep,L:[i]}; ch.push(cur); } else if(cur) cur.L.push(i); else head.push(i); });
       const pos=c=>{ const i=ord.indexOf(c.k); return i<0?1e3+ch.indexOf(c):i; }; ch.sort((a,b)=>pos(a)-pos(b)); items.splice(0,items.length,...head,...ch.flatMap(c=>c.L)); } }
-  const stDept={docs:()=>S.docV?.dept,reg:()=>S.regV?.dept,inv:()=>S.invV?.dept,sec:()=>S.secSel};
+  const stDept={daywork:()=>S.dwV?.dept,docs:()=>S.docV?.dept,reg:()=>S.regV?.dept,inv:()=>S.invV?.dept,sec:()=>S.secSel};
   const baseV=S.view==="spts"?"spt":S.view==="semgs"?"semg":S.view==="price"?(S.priceKind==="emg"?"semg":"spt"):S.view;
   const isCur=i=>i.id===baseV&&(!i.dept||!stDept[i.id]||stDept[i.id]()===i.dept);
   const curGrp=(items.find(i=>i.id&&isCur(i))||{}).grp;
@@ -1123,6 +1124,7 @@ function render(){
     if(window.__sbDirty){ if(!confirm("시트 장부에 저장하지 않은 내용이 있습니다. 저장하지 않고 이동할까요?")) return; window.__sbDirty=null; }
     if(S.view==="staff"&&b.dataset.v!=="staff"&&shDirtyN()>0){ if(confirm(`근무표에 저장 안 한 칸이 ${shDirtyN()}개 있습니다.\n[확인] 저장하고 이동 · [취소] 저장하지 않고 이동 (고친 내용은 지워집니다)`)){ const r=await shFlush(); toast(r.fail?`${r.fail}칸 저장 실패: ${r.msg}`:`${r.n}칸 저장했습니다`); } }
     const d=b.dataset.dept, v=b.dataset.v;
+    if(d&&v==="daywork"){ const st=S.dwV ||= {ym:kstToday().slice(0,7),dept:d}; st.dept=d; }
     if(d&&v==="docs"){ const st=S.docV ||= {dept:d,id:null,q:"",edit:false}; st.dept=d; st.id=null; st.q=""; }
     if(d&&v==="reg"){ const st=S.regV ||= {dept:d,id:null,q:"",month:null,limit:300}; st.dept=d; st.id=null; st.q=""; st.month=null; }
     if(d&&v==="sec"){ S.secSel=d; if(S.regSec){ S.regSec.id=null; S.regSec.q=""; } }
@@ -4217,7 +4219,7 @@ async function renderDaywork(){
   const byD={}; L.forEach(x=>{ const o=byD[x.dept] ||= {n:0,h:0,p:0}; o.n++; const h=dwSum(x,days); o.h+=h; o.p+=h*(+x.wage||0); });
   const dl=d=>{ const w=new Date(`${st.ym}-${String(d).padStart(2,"0")}T00:00:00Z`).getUTCDay(); return {w,t:`${+st.ym.slice(5)}/${d} (${DW_DOW[w]})`}; };
   main.innerHTML=`<div class="wrap">
-    <div class="page-h"><div><h2>일용직 근무</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다</div></div>
+    <div class="page-h"><div><h2>일용직 근무${st.dept?` · ${esc(st.dept==="영상의학"?"영상의학(방사선)":st.dept)}`:""}</h2><div class="meta">${R.y}년 ${R.m}월 · 날짜별 근무시간을 적으면 계·지급액(시급 × 시간)이 자동으로 나옵니다 · 주민번호는 ERP에 적지 않습니다</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="dwp" aria-label="이전 달">◀</button><b class="num">${R.y}. ${R.m}</b><button class="btn ghost sm" id="dwn" aria-label="다음 달">▶</button>
         ${all?`<select id="dwd"><option value="">부서 전체</option>${depts.map(d=>`<option ${st.dept===d?"selected":""}>${d}</option>`).join("")}</select>`:`<span class="meta">${esc(st.dept)}</span>`}
         <button class="btn ghost sm" id="dwcopy" title="지난달 사람·업무·시급을 그대로 가져옵니다 (시간은 비움)">지난달 사람 불러오기</button>
