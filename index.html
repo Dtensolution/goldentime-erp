@@ -701,6 +701,7 @@ dialog:has(.ptbdlg),dialog:has(.addlg){width:min(580px,94vw)}.ptbdlg,.addlg{widt
 .ptbo{color:var(--good);font-weight:800}.ptbh{color:#e08a1e;font-weight:800}.ptbx{color:var(--bad);font-weight:800}.ptbre{font-size:10.5px;background:#fff1c2;color:#8a5a00;border-radius:6px;padding:0 5px}
 .ptbtab button b{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--line);font-size:11px}.ptbtab button[aria-pressed=true] b{background:#5b3aa6;color:#fff}.ptbbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:14px}.ptbtag{font-size:11px;border-radius:8px;padding:1px 7px;background:#ece4fb;color:#5b3aa6;white-space:nowrap}.ptbtag.e{background:#dff5f7;color:#16747f}.ptbhint{margin:10px 0 0;padding:9px 12px;border:1px solid #bfe3ee;background:#eef8fb;border-radius:8px;font-size:12.5px;color:#245}
 .dwwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:12px;background:var(--surface)}.dwt{width:auto!important;border-collapse:separate;border-spacing:0;font-size:13px}.dwt th,.dwt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:2px 4px;min-width:118px;width:150px;max-width:180px;background:var(--surface)}.dwt th.dwh{position:sticky;left:0;z-index:2;min-width:86px;text-align:left;padding:4px 8px;background:#f6f7f9;font-weight:600;font-size:12.5px}.dwt thead th,.dwt thead td{position:sticky;z-index:1}.dwt thead tr:first-child th{top:0;background:#eef3fb}.dwt thead tr:first-child th.dwh{z-index:3}.dwt tr.sun th.dwh{color:#c0392b}.dwt tr.sat th.dwh{color:#2557a7}.dwt tr.sun td,.dwt tr.sat td{background:#fbfbfd}.dwin{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;height:26px;padding:0 6px;border-radius:6px;font:inherit}.dwin:hover{border-color:var(--line)}.dwin:focus{border-color:#5b8def;background:#fff;outline:0}.dwin.num{text-align:right}.dwin.nm{font-weight:700}.dwin[data-auto]{background:#e8f0fd;color:#2557a7}.dwt tfoot td,.dwt tfoot th{background:#f6f7f9}
+.incfl{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}.incfs{background:#f4f6f9;border:1px solid var(--line);border-radius:10px;padding:10px}.incfs table{margin-top:6px}@media(max-width:900px){.incfl{grid-template-columns:1fr}}
 .ptbrx{font-size:11.5px;border-radius:8px;padding:1px 8px;background:#ece4fb;color:#5b3aa6}.ptbrx.a{background:#e4f0fb;color:#24588a}.ptbrx.u{background:#f1f1f1;color:#777}.ptbrx.s{background:#e3f6ea;color:#1f7a3f}.ptbrx.e{background:#fde9d6;color:#a4520c}
 .seg.sm button{padding:2px 10px;font-size:12px}
 /* 입원 스케줄러 */
@@ -4690,7 +4691,7 @@ function tcDlg(e,d0){ const dlg=$("dlg"); const v=e||{title:"",start_date:d0,end
 const INC_BR=["gt-os"];
 const INC_ITEMS=[
   {k:"iv_n", part:"간호", label:"IV인센", src:"간호 업무기록부 'IV 내역' 직원명별 줄 수"},
-  {k:"fluid",part:"간호", label:"수액인센", src:"간호 업무기록부 '수액 판매 내역' 직원명별 줄 수"},
+  {k:"fluid",part:"간호", label:"수액 판매 내역", src:"간호 업무기록부 '수액 판매 내역'의 인센티브 금액을 그대로 합침 (고칠 때는 업무 기록부에서)", sumMode:true},   /* 12/31: 건수×인센 대신 판매 내역 금액 */
   {k:"carm", part:"영상", label:"C-arm인센", src:"C-arm 카운트 (방사선사 · 원장, 감소분 제외)"},
   {k:"emg",  part:"임상", label:"근전도인센", src:"근전도 스케줄 (취소·노쇼·변경 제외) · 검사자 선생님 + 처방 원장"},
   /* 물치는 항목·단가별로 (12/5): 기본 인센 = 건당 금액, 일괄 칸에서 바꿀 수 있음 */
@@ -4722,7 +4723,9 @@ async function incAuto(ym){
     sb.from("staff").select("name,dept").eq("branch_id",S.branch).eq("active",true).in("dept",["수술","원무"]),
     sb.from("daily_close").select("resv").eq("branch_id",S.branch).gte("close_date",R.start).lte("close_date",R.end)]);
   const errs=[rr,ap,ca,mx,sf,dc].filter(x=>x.error).map(x=>errMsg(x.error));
-  let opN=0; (rr.data||[]).forEach(r=>{ if(r.register_id===RG.op){ opN++; return; } const k=Object.keys(RG).find(k=>RG[k]===r.register_id); if(k) put(k,r.data?.c1,1,"선생님"); });
+  const fluidRows=[]; const amtOf=v=>{ const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,"")); return isFinite(x)?x:0; };
+  let opN=0; (rr.data||[]).forEach(r=>{ if(r.register_id===RG.op){ opN++; return; }
+    if(r.register_id===RG.fluid){ const d=r.data||{}; fluidRows.push(d); const n=String(d.c1||"").trim(); if(n){ const o=A.fluid[n] ||= {cnt:0,sum:0,role:"선생님"}; o.cnt++; o.sum+=amtOf(d.c6); } return; } const k=Object.keys(RG).find(k=>RG[k]===r.register_id); if(k) put(k,r.data?.c1,1,"선생님"); });
   const visitN=(dc.data||[]).reduce((t,r)=>t+(+r.resv?.visit||0),0);
   (sf.data||[]).forEach(s=>{ if(s.dept==="수술") put("op",s.name,opN,"선생님"); else put("resv",s.name,visitN,"선생님"); });
   (ca.data||[]).forEach(c=>{ if(c.kind==="tech") put("carm",c.name,c.cnt,"선생님"); else if(c.kind==="doc") put("carm",doc(c.name),c.cnt,"원장"); });
@@ -4731,13 +4734,14 @@ async function incAuto(ym){
     if(a.kind!=="pt"||a.status!=="완료") return;
     const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B\(?A\+/.test(t)?"dosuB2":/^도수C\(?A\+/.test(t)?"dosuC2":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/인솔|제작/.test(it)?"insole":null; if(k) put(k,a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
-  return {A,opN,visitN,errs};
+  fluidRows.sort((a,b)=>String(b.c0||"").localeCompare(String(a.c0||"")));
+  return {A,opN,visitN,errs,fluidRows,fluidReg:RG.fluid};
 }
 async function renderIncentive(){
   const main=$("main"); if(S.me.level>2){ main.innerHTML=`<div class="wrap"><div class="empty">1·2등급만 볼 수 있습니다.</div></div>`; return; }
   main.innerHTML=`<div class="wrap"><p class="meta">ERP 기록에서 건수를 세는 중…</p></div>`;
   const st=S.incV ||= {ym:kstToday().slice(0,7)}; const ym=st.ym;
-  const [{A,opN,visitN,errs},sv,prev]=await Promise.all([incAuto(ym),
+  const [{A,opN,visitN,errs,fluidRows,fluidReg},sv,prev]=await Promise.all([incAuto(ym),
     sb.from("incentive_months").select("data,updated_at").eq("branch_id",S.branch).eq("ym",ym).maybeSingle(),
     sb.from("incentive_months").select("ym,data").eq("branch_id",S.branch).lt("ym",ym).order("ym",{ascending:false}).limit(1)]);
   if(sv.error){ main.innerHTML=`<div class="wrap"><div class="empty">${esc(errMsg(sv.error))}<br><span class="meta">인센티브 표를 읽지 못했습니다.</span></div></div>`; return; }
@@ -4745,7 +4749,8 @@ async function renderIncentive(){
   if(!D){ D={rate:{},rows:{}}; const P=prev.data?.[0]; if(P){ carried=P.ym; D.rate={...(P.data.rate||{})}; Object.entries(P.data.rows||{}).forEach(([k,o])=>{ D.rows[k]={}; Object.entries(o).forEach(([n,x])=>{ if(x.r!=null||x.add) D.rows[k][n]={r:x.r??null,role:x.role,add:x.add||undefined}; }); }); } }
   D.rate ||= {}; D.rows ||= {};
   let dirty=false;
-  const rowsOf=k=>{ const o=D.rows[k] ||= {}; const names=new Set([...Object.keys(A[k]),...Object.keys(o).filter(n=>o[n].add)]);
+  const rowsOf=k=>{ if(INC_ITEMS.find(i=>i.k===k)?.sumMode){ const o=D.rows[k] ||= {}; return Object.entries(A[k]).filter(([n])=>!o[n]?.hide).map(([n,a])=>({n,role:a.role||"선생님",auto:a.cnt,cnt:a.cnt,man:false,rate:0,ownRate:false,amt:Math.round(a.sum||0),add:false})).sort((a,b)=>b.amt-a.amt||a.n.localeCompare(b.n,"ko")); }
+    const o=D.rows[k] ||= {}; const names=new Set([...Object.keys(A[k]),...Object.keys(o).filter(n=>o[n].add)]);
     return [...names].filter(n=>!o[n]?.hide).map(n=>{ const a=A[k][n], x=o[n]||{}; const auto=a?.cnt||0; const cnt=x.c!=null?+x.c:auto; const rate=x.r!=null?+x.r:(+(D.rate[k]??INC_ITEMS.find(i=>i.k===k)?.def)||0);
       return {n,role:x.role||a?.role||"선생님",auto,cnt,man:x.c!=null,rate,ownRate:x.r!=null,amt:Math.round(cnt*rate),add:!!x.add}; })
       .sort((a,b)=>(a.role===b.role?0:a.role==="원장"?1:-1)||b.cnt-a.cnt||a.n.localeCompare(b.n,"ko")); };
@@ -4761,6 +4766,11 @@ async function renderIncentive(){
     $("isum").innerHTML=sumHtml(); const b=$("isave"); if(b&&dirty){ b.classList.add("incdirty"); b.textContent="💾 저장 (고친 것 있음)"; } };
   const draw=()=>{ const y=window.scrollY;
     const secs=INC_ITEMS.map(it=>{ const L=rowsOf(it.k); const sub=L.reduce((s,r)=>s+r.amt,0);
+      if(it.sumMode) return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}</span>${fluidReg?`<button class="btn ghost sm" data-ifreg="${fluidReg}" style="margin-left:auto">업무 기록부에서 열기</button>`:""}</h3>
+        <div class="incfl"><div class="tbl-box" style="max-height:420px"><table class="inct"><thead><tr><th>날짜</th><th>직원명</th><th>환자번호</th><th>환자이름</th><th>수액명</th><th>업그레이드</th><th>인센티브 금액</th></tr></thead><tbody>
+          ${fluidRows.map(d=>`<tr><td class="num">${esc(d.c0||"")}</td><td>${esc(d.c1||"")}</td><td class="num">${esc(d.c2||"")}</td><td>${esc(d.c3||"")}</td><td>${esc(d.c4||"")}</td><td>${esc(d.c5||"")}</td><td class="num">${(()=>{ const x=parseFloat(String(d.c6??"").replace(/[^\d.\-]/g,"")); return isFinite(x)?won(x):esc(String(d.c6??"")); })()}</td></tr>`).join("")||`<tr><td colspan="7" class="meta">이번 달 수액 판매 기록이 없습니다.</td></tr>`}</tbody></table></div>
+          <div class="incfs"><b style="font-size:13px">${+ym.slice(5)}월 직원명별 합계</b><table class="inct"><thead><tr><th>직원명</th><th>건수</th><th>인센티브 금액</th></tr></thead><tbody>
+          ${L.map(r=>`<tr><td>${esc(r.n)}</td><td class="num">${r.cnt}</td><td class="num"><b>${won(r.amt)}</b></td></tr>`).join("")||`<tr><td colspan="3" class="meta">-</td></tr>`}</tbody><tfoot><tr><th>합계</th><th class="num">${L.reduce((s,r)=>s+r.cnt,0)}</th><th class="num" data-sub="${it.k}">${won(sub)}원</th></tr></tfoot></table></div></div></section>`;
       return `<section class="panel incs"><h3><b class="inch"><i class="incp">${esc(it.part)}</i>${esc(it.label)}</b> <span>${esc(it.src)}${it.k==="op"?` · 이번 달 ${opN}건`:it.k==="resv"?` · 이번 달 실방문 ${won(visitN)}건`:""}</span></h3>
         <div class="incbar"><label>인센 (일괄) <input class="num" data-irate="${it.k}" value="${D.rate[it.k]??it.def??""}" inputmode="decimal" placeholder="0" style="width:90px"></label>
           <button class="btn ghost sm" data-iall="${it.k}" title="이 항목의 사람별 인센을 모두 일괄 값으로 바꿉니다">모두 일괄 값으로</button>
@@ -4793,12 +4803,13 @@ async function renderIncentive(){
     inp("[data-ir]",i=>{ const [k,n]=kn(i.dataset.ir); ent(k,n).r=num(i.value); });
     document.querySelectorAll("[data-ihide]").forEach(b=>b.onclick=()=>{ const [k,n]=kn(b.dataset.ihide); const x=ent(k,n); if(x.add) delete D.rows[k][n]; else x.hide=true; mark(); });
     document.querySelectorAll("[data-iadd]").forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const n=f.querySelector("input").value.trim(); if(!n) return; const x=ent(f.dataset.iadd,n); x.add=true; x.hide=false; x.role=f.querySelector("select").value; if(x.c==null&&!A[f.dataset.iadd][n]) x.c=0; mark(); });
+    document.querySelectorAll("[data-ifreg]").forEach(b=>b.onclick=()=>{ S.regV={dept:"간호",id:+b.dataset.ifreg,q:"",month:null,limit:300}; S.view="reg"; render(); });
     $("isave").onclick=async()=>{ const b=$("isave"); b.disabled=true; b.textContent="저장 중…";
       Object.values(D.rows).forEach(o=>Object.keys(o).forEach(n=>{ const x=o[n]; if(x.c==null&&x.r==null&&!x.hide&&!x.add) delete o[n]; }));
       const {error}=await sb.from("incentive_months").upsert({branch_id:S.branch,ym,data:D,updated_by:S.user?.id||null,updated_at:new Date().toISOString()});
       if(error){ b.disabled=false; b.textContent="💾 저장"; return toast(errMsg(error)); } dirty=false; toast(`${+ym.slice(5)}월 인센티브를 저장했습니다`); renderIncentive(); };
     $("icsv").onclick=()=>{ const out=[["인센티브",ym],[],["파트","항목","이름","구분","ERP 건수","건수","손으로 고침","인센","금액"]]; const per={};
-      INC_ITEMS.forEach(it=>rowsOf(it.k).forEach(r=>{ out.push([it.part,it.label,r.n,r.role,r.auto,r.cnt,r.man?"O":"",r.rate,r.amt]); const p=per[r.n] ||= {role:r.role,amt:0}; p.amt+=r.amt; }));
+      INC_ITEMS.forEach(it=>rowsOf(it.k).forEach(r=>{ out.push([it.part,it.label,r.n,r.role,r.auto,r.cnt,r.man?"O":"",it.sumMode?"판매 내역 금액":r.rate,r.amt]); const p=per[r.n] ||= {role:r.role,amt:0}; p.amt+=r.amt; }));
       out.push([],["사람별 합계"],["이름","구분","합계"]); let t=0; Object.entries(per).sort((a,b)=>b[1].amt-a[1].amt).forEach(([n,p])=>{ t+=p.amt; out.push([n,p.role,p.amt]); }); out.push(["총합계","",t]);
       downloadCSV(`인센티브_${ym}.csv`,out); };
     window.onbeforeunload=()=>dirty?"저장 안 한 내용이 있습니다":undefined; };
