@@ -4709,7 +4709,9 @@ const INC_ITEMS=[
   {k:"shockA",part:"물치", label:"체충A", def:5600,  src:"스케줄 '완료' 중 충격파A (서비스충격파 제외) · 치료사별"},
   {k:"shockB",part:"물치", label:"체충B", def:9100,  src:"스케줄 '완료' 중 충격파B · 치료사별"},
   {k:"mtx",   part:"물치", label:"수기", def:500,   src:"수기치료 카운트 · 이름별"},
-  {k:"insole",part:"물치", label:"인솔", def:1000,  src:"스케줄 '완료' 중 인솔·제작 · 치료사별"},
+  {k:"insoleM",part:"물치", label:"인솔측정", def:1000, src:"스케줄 '완료' 중 측정(인솔측정) · 치료사별"},   /* 1/2 추가 */
+  {k:"insole",part:"물치", label:"인솔제작", def:1000,  src:"스케줄 '완료' 중 제작(인솔제작) · 치료사별"},
+  {k:"svcShock",part:"물치", label:"서비스 충격파", def:1000, src:"스케줄 '완료' 중 서비스충격파 · 치료사별"},   /* 1/2 추가 */
   {k:"op",   part:"수술", label:"수술인센", src:"수술 업무기록부 '수술 일정' 그 달 전체 건수 (수술팀 각자)"},
   {k:"iv_w", part:"병동", label:"IV인센", src:"병동 업무기록부 '병동IV내역' 직원명별 줄 수"},
   {k:"resv", part:"원무", label:"예약인센", src:"마감일지 '실제 방문 수' 그 달 합계 (원무팀 각자)"}];
@@ -4738,7 +4740,7 @@ async function incAuto(ym){
   (ap.data||[]).forEach(a=>{ const it=a.item||"";
     if(a.kind==="emg"){ if(a.status!=="예약"&&a.status!=="완료") return; put("emg",a.staff,1,"선생님"); put("emg",doc(a.doctor),1,"원장"); return; }   /* 원장 = 처방(담당 원장) 기준 (12/3), 근전도 현황 통계와 같은 기준 */
     if(a.kind!=="pt"||a.status!=="완료") return;
-    const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B\(?A\+/.test(t)?"dosuB2":/^도수C\(?A\+/.test(t)?"dosuC2":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/인솔|제작/.test(it)?"insole":null; if(k) put(k,a.staff,1,"선생님"); });
+    const t=it.replace(/\s+/g,"").toUpperCase(); const k=/^도수A/.test(t)?"dosuA":/^도수B\(?A\+/.test(t)?"dosuB2":/^도수C\(?A\+/.test(t)?"dosuC2":/^도수B/.test(t)?"dosuB":/^도수C/.test(t)?"dosuC":/^(충격파|체충)A/.test(t)?"shockA":/^(충격파|체충)B/.test(t)?"shockB":/측정/.test(t)?"insoleM":/인솔|제작/.test(t)?"insole":/^서비스(충격파|체충)/.test(t)?"svcShock":null; if(k) put(k,a.staff,1,"선생님"); });
   (mx.data||[]).forEach(m=>put("mtx",m.name,m.cnt,"선생님"));
   fluidRows.sort((a,b)=>String(b.c0||"").localeCompare(String(a.c0||"")));
   return {A,opN,visitN,errs,fluidRows,fluidReg:RG.fluid};
